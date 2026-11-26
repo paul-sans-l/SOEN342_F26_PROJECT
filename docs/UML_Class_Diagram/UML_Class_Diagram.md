@@ -127,6 +127,7 @@ class ClinicalRecord {
     String diagnosis
     String treatmentRecommendations
     String followUpRequirements
+    String additionalNotes
 }
 
 class Referral {
@@ -135,32 +136,6 @@ class Referral {
     String clinicalReason
     String priority
     String status
-}
-
-class Prescription {
-    <<Object>>
-    ID prescriptionId
-    Date issueDate
-}
-
-class Medication {
-    <<Object>>
-    ID medicationId
-    String name
-}
-
-class Invoice {
-    <<Object>>
-    ID invoiceId
-    Decimal amount
-    String status
-}
-
-class Payment {
-    <<Object>>
-    ID paymentId
-    Decimal amount
-    DateTime paymentDate
 }
 
 %% =========================
@@ -202,19 +177,20 @@ HealthcareProfessional "1" -- "0..*" Referral
 Specialty "0..1" -- "0..*" Referral
 Referral "0..1" -- "0..*" Appointment
 
-Consultation "1" -- "0..*" Prescription
-HealthcareProfessional "1" -- "0..*" Prescription
-Patient "1" -- "0..*" Prescription
-Prescription "0..*" -- "1..*" Medication
-
-Patient "1" -- "0..*" Invoice
-Invoice "1" -- "0..*" Payment
 ```
 
 ## Design classes and dependencies
 
 Consultation follow-ups use an approved `AppointmentRequest` linked to a confirmed `Appointment`.
 Resource reservation design is scheduled for Iteration III.
+The persistence layer uses repositories for storage access, a data mapper for object-relational
+mapping, and a data source to provide database connections.
+Administrative staff can export appointments matching one professional, one patient, or a referral
+type. The optional start date defaults to the current date; cancelled and earlier appointments are
+excluded. `AppointmentExportService` maps appointments to events containing only summary, time, and
+location, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
+details, diagnoses, and other confidential medical information. `ICalendarGateway` isolates the
+domain from iCal4j; its adapter handles library-specific calendar creation and serialization.
 
 ```mermaid
 ---
@@ -244,10 +220,27 @@ class AppointmentController {
 }
 
 class PatientRepository {
-    <<Expert>>
+    <<Repository>>
     +identifyPatient(patientId)
     +searchPatient(insuranceNumber)
-    +getPatientAppointments()
+}
+
+class AppointmentRepository {
+    <<Repository>>
+    +save(appointment)
+    +findById(appointmentId)
+    +findMatchingAppointments(criteria, startDate)
+}
+
+class DataMapper {
+    <<Data Mapper>>
+    +toDomainObject(record)
+    +toDataRecord(entity)
+}
+
+class DataSource {
+    <<Data Source>>
+    +getConnection()
 }
 
 class AppointmentService {
@@ -284,30 +277,24 @@ class ConsultationInterface {
     <<Boundary>>
     +startConsultation(appointmentId)
     +recordClinicalInformation(details)
-    +createPrescription()
-    +addMedication(medicationId)
     +requestFollowUpAppointment(startTime, endTime)
-    +endConsultation()
+    +endConsultation(additionalNotes)
 }
 
 class ConsultationController {
     <<Controller>>
     +startConsultation(appointmentId, professional)
     +recordClinicalInformation(details)
-    +createPrescription()
-    +addMedication(medicationId)
     +requestFollowUpAppointment(startTime, endTime)
-    +endConsultation()
+    +endConsultation(additionalNotes)
 }
 
 class ConsultationService {
     <<Expert>>
     +startConsultation(appointmentId, professional)
     +recordClinicalInformation(details)
-    +createPrescription()
-    +addMedication(medicationId)
     +requestFollowUpAppointment(startTime, endTime)
-    +endConsultation()
+    +endConsultation(additionalNotes)
 }
 
 class ReferralInterface {
@@ -331,6 +318,63 @@ class ReferralService {
     +validateReferralInformation(clinicalReason, priority)
 }
 
+class AppointmentExportInterface {
+    <<Boundary>>
+    +selectProfessional(professionalId, startDate)
+    +selectPatient(patientId, startDate)
+    +selectReferralType(referralType, startDate)
+    +downloadCalendar()
+}
+
+class AppointmentExportController {
+    <<Controller>>
+    +exportAppointments(criteria)
+}
+
+class AppointmentExportCriteria {
+    <<Value Object>>
+    String selectionType
+    ID selectionId
+    String referralType
+    Date startDate
+}
+
+class AppointmentExportService {
+    <<Expert>>
+    +exportAppointments(criteria)
+    +findMatchingAppointments(criteria, startDate)
+    +toSafeCalendarEvents(appointments, selectionType)
+}
+
+class CalendarExportEvent {
+    <<Value Object>>
+    String summary
+    DateTime startTime
+    DateTime endTime
+    String location
+}
+
+class CalendarFile {
+    <<Value Object>>
+    String fileName
+    String contentType
+    Bytes content
+}
+
+class ICalendarGateway {
+    <<Gateway>>
+    +createCalendar(events)
+}
+
+class ICalendar4jGateway {
+    <<Adapter>>
+    +createCalendar(events)
+}
+
+class iCal4j {
+    <<External Dependency>>
+}
+
 %% =========================
 %% EXPERT RESPONSIBILITIES
 %% =========================
@@ -344,10 +388,12 @@ AppointmentController ..> ResourceService : uses
 AppointmentController ..> WaitingListService : uses
 
 PatientRepository ..> Patient : manages
-PatientRepository ..> Appointment : retrieves
+PatientRepository ..> DataMapper : maps stored patient data
+PatientRepository ..> DataSource : accesses storage
 
 AppointmentService ..> Appointment : manages
 AppointmentService ..> AppointmentRequest : manages
+AppointmentService ..> AppointmentRepository : persists and retrieves
 
 HealthcareProfessionalSchedule ..> HealthcareProfessional : accesses
 HealthcareProfessionalSchedule ..> Schedule : manages
@@ -362,13 +408,16 @@ WaitingListService ..> AppointmentOffer : manages
 WaitingListService ..> HealthcareProfessionalSchedule : uses
 WaitingListService ..> AppointmentService : uses
 
+AppointmentRepository ..> DataMapper : maps appointments
+AppointmentRepository ..> DataSource : accesses storage
+AppointmentRepository ..> Appointment : persists and retrieves
+DataMapper ..> DataSource : reads and writes records
+
 ConsultationInterface --> ConsultationController : submits requests
 ConsultationController ..> ConsultationService : uses
 ConsultationService ..> Appointment : verifies and completes
 ConsultationService ..> Consultation : manages
 ConsultationService ..> ClinicalRecord : manages
-ConsultationService ..> Prescription : manages
-ConsultationService ..> Medication : accesses
 ConsultationService ..> HealthcareProfessionalSchedule : checks follow-up availability
 ConsultationService ..> AppointmentService : books follow-ups
 
@@ -379,5 +428,15 @@ ReferralService ..> Referral : manages
 ReferralService ..> Patient : accesses
 ReferralService ..> HealthcareProfessional : accesses
 ReferralService ..> Specialty : accesses
+
+AppointmentExportInterface --> AppointmentExportController : submits export criteria
+AppointmentExportController ..> AppointmentExportService : uses
+AppointmentExportController ..> AppointmentExportCriteria : creates
+AppointmentExportService ..> AppointmentRepository : finds matching appointments
+AppointmentExportService ..> ICalendarGateway : creates calendar file
+AppointmentExportService ..> CalendarExportEvent : creates safe events
+ICalendar4jGateway ..|> ICalendarGateway : implements
+ICalendar4jGateway ..> iCal4j : uses for serialization
+ICalendarGateway ..> CalendarFile : returns
 
 ```
