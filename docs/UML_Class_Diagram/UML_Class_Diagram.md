@@ -1,342 +1,8 @@
 # Partial UML Class Diagram
 
-## Iteration III 
+Both views describe the same partial design. The first shows the domain classes and their associations. The second shows how the interfaces, controllers, and services use those classes. Showing these relationships in two views makes the connectors easier to follow.
 
-This version combines the Iteration II domain model with the implemented booking and availability
-operations, and adds the iCalendar export design. Payment tracking, prescription tracking, fees for
-uninsured services, invoices, and electronic transfer to RAMQ or pharmacies are excluded. Additional
-details may be recorded as free text in `ClinicalRecord.additionalNotes`.
-
-Administrative staff can export appointments for a professional, a patient, or a referral type.
-The default start date is the current date; appointments before the selected date and cancelled
-appointments are excluded. Exports omit RAMQ numbers, insurance details, diagnoses, and other
-confidential medical information. Patient names are also omitted from professional calendars.
-The application creates a plain-text `.ics` file through an iCalendar gateway and does not directly
-integrate with online calendar services.
-
-```mermaid
----
-config:
-  layout: elk
-  elk:
-    mergeEdges: false
-  class:
-    hideEmptyMembersBox: false
----
-
-classDiagram
-direction LR
-
-class Patient {
-    ID patientId
-    String firstName
-    String lastName
-    Date dateOfBirth
-    String phoneNumber
-    String insuranceNumber
-    +identifyPatient(firstName, lastName, insuranceNumber)
-    +identifyPatient(patientId)
-    +patients()
-}
-
-class HealthcareProfessional {
-    ID professionalId
-    String firstName
-    String lastName
-    String professionalInformation
-    +selectProfessional(professionalId)
-    +healthcareProfessionals()
-}
-
-class AdministrativeStaff {
-    ID staffId
-}
-
-class Specialty {
-    ID specialtyId
-    String name
-    +specialties()
-}
-
-class Schedule {
-    ID scheduleId
-    DateTime startTime
-    DateTime endTime
-    +makeAvailability(professionalId, locationId, startDate, endDate, repetitionPattern, startTime, endTime)
-    +searchAvailability(specialtyId, startDate, endDate)
-    +searchAvailabilityForProfessional(professionalId, startDate, endDate)
-    +overlaps(startTime, endTime)
-}
-
-class ClinicLocation {
-    ID locationId
-    String name
-    String address
-    +clinicLocations()
-}
-
-class AppointmentRequest {
-    ID requestId
-    DateTime requestedAt
-    String status
-    +createAppointment(patient, schedule, professional, serviceId)
-}
-
-class Appointment {
-    ID appointmentId
-    DateTime startTime
-    DateTime endTime
-    String status
-    +createAppointment(patient, schedule, professional, serviceId)
-    +appointmentsForPatient(patientId)
-    +isAvailable(schedule)
-}
-
-class WaitlistEntry {
-    ID waitlistEntryId
-    DateTime requestedAt
-    Date preferredStartDate
-    Date preferredEndDate
-    Integer priority
-    String status
-    DateTime removedAt
-}
-
-class AppointmentOffer {
-    ID offerId
-    DateTime offeredAt
-    String channel
-    String outcome
-    DateTime respondedAt
-}
-
-class MedicalService {
-    ID serviceId
-    String name
-    String description
-    +loadMedicalServices(file)
-    +medicalServices()
-}
-
-class Resource {
-    ID resourceId
-    String name
-    String resourceType
-    String status
-}
-
-class ResourceRequirement {
-    ID requirementId
-    Integer quantity
-}
-
-class ResourceAllocation {
-    ID allocationId
-    DateTime allocatedAt
-    String status
-}
-
-class Consultation {
-    ID consultationId
-    DateTime consultationDate
-}
-
-class ClinicalRecord {
-    ID clinicalRecordId
-    String observations
-    String diagnosis
-    String treatmentRecommendations
-    String followUpRequirements
-    String additionalNotes
-}
-
-class Referral {
-    ID referralId
-    String clinicalReason
-    String priority
-    String status
-}
-
-class BookingInterface {
-    <<Boundary>>
-    +identification(firstName, lastName, insuranceNumber)
-    +requestAppointment(scheduleId, serviceId)
-}
-
-class AppointmentController {
-    <<Controller>>
-    +identifyPatient(firstName, lastName, insuranceNumber)
-    +requestAppointment(patientId, scheduleId, serviceId)
-}
-
-class PatientRepository {
-    <<Repository>>
-    +loadPatients(file)
-    +identifyPatient(firstName, lastName, insuranceNumber)
-    +identifyPatient(patientId)
-}
-
-class AppointmentService {
-    <<Service>>
-    +loadMedicalServices(file)
-    +medicalServices()
-    +appointmentsForPatient(patientId)
-    +isAvailable(schedule)
-    +createAppointment(patient, schedule, professional, serviceId)
-}
-
-class HealthcareProfessionalSchedule {
-    <<Service>>
-    +loadClinicLocations(file)
-    +importAvailability(file, defaultLocationId)
-    +exportAvailability(file)
-    +clinicLocations()
-    +healthcareProfessionals()
-    +specialties()
-    +selectProfessional(professionalId)
-    +makeAvailability(professionalId, locationId, startDate, endDate, repetitionPattern, startTime, endTime)
-    +searchAvailability(specialtyId, startDate, endDate)
-    +searchAvailabilityForProfessional(professionalId, startDate, endDate)
-}
-
-class AppointmentExportInterface {
-    <<Boundary>>
-    +selectProfessional(professionalId, startDate)
-    +selectPatient(patientId, startDate)
-    +selectReferralType(referralType, startDate)
-    +downloadCalendar()
-}
-
-class AppointmentExportController {
-    <<Controller>>
-    +exportAppointments(criteria)
-}
-
-class AppointmentExportCriteria {
-    <<Value Object>>
-    String selectionType
-    ID selectionId
-    String referralType
-    Date startDate
-}
-
-class AppointmentExportService {
-    <<Service>>
-    +exportAppointments(criteria)
-    +findMatchingAppointments(criteria, startDate)
-    +toSafeCalendarEvents(appointments, selectionType)
-}
-
-class CalendarExportEvent {
-    <<Value Object>>
-    String summary
-    DateTime startTime
-    DateTime endTime
-    String location
-}
-
-class CalendarFile {
-    <<Value Object>>
-    String fileName
-    String contentType
-    Bytes content
-}
-
-class ICalendarGateway {
-    <<Gateway>>
-    +createCalendar(events)
-}
-
-class ICalendar4jGateway {
-    <<Adapter>>
-    +createCalendar(events)
-}
-
-class iCal4j {
-    <<External Library>>
-}
-
-class ExternalCalendarApplication {
-    <<External System>>
-}
-
-class RAMQ {
-    <<External System>>
-}
-
-class Pharmacy {
-    <<External System>>
-}
-
-HealthcareProfessional "0..*" -- "0..*" Specialty
-HealthcareProfessional "1" -- "0..*" Schedule
-HealthcareProfessional "0..*" -- "1..*" ClinicLocation
-ClinicLocation "1" -- "0..*" Schedule
-AdministrativeStaff "0..*" -- "1..*" ClinicLocation
-
-Patient "1" -- "0..*" AppointmentRequest
-AdministrativeStaff "0..1" -- "0..*" AppointmentRequest
-AppointmentRequest "1" -- "0..1" Appointment
-AppointmentRequest "1" -- "0..1" WaitlistEntry
-Patient "1" -- "0..*" Appointment
-HealthcareProfessional "1" -- "0..*" Appointment
-MedicalService "1" -- "0..*" Appointment
-
-Patient "1" -- "0..*" WaitlistEntry
-HealthcareProfessional "0..1" -- "0..*" WaitlistEntry
-Specialty "0..1" -- "0..*" WaitlistEntry
-AdministrativeStaff "0..*" -- "0..*" WaitlistEntry
-WaitlistEntry "1" -- "0..*" AppointmentOffer
-Schedule "1" -- "0..*" AppointmentOffer
-AdministrativeStaff "1" -- "0..*" AppointmentOffer
-AppointmentOffer "0..1" -- "0..1" Appointment
-
-MedicalService "1" -- "0..*" ResourceRequirement
-Resource "1" -- "0..*" ResourceRequirement
-Appointment "1" -- "0..*" ResourceAllocation
-Resource "1" -- "0..*" ResourceAllocation
-Appointment "1" -- "0..1" Consultation
-HealthcareProfessional "1" -- "0..*" Consultation
-Patient "1" -- "0..*" Consultation
-Consultation "1" -- "0..1" ClinicalRecord
-Patient "1" -- "0..*" Referral
-HealthcareProfessional "1" -- "0..*" Referral
-Specialty "0..1" -- "0..*" Referral
-Referral "0..1" -- "0..*" Appointment
-
-BookingInterface --> AppointmentController : submits booking
-AppointmentController ..> PatientRepository : identifies patient
-AppointmentController ..> HealthcareProfessionalSchedule : finds schedule
-AppointmentController ..> AppointmentService : books appointment
-PatientRepository ..> Patient : loads and identifies
-HealthcareProfessionalSchedule ..> HealthcareProfessional : selects
-HealthcareProfessionalSchedule ..> Schedule : creates and searches
-AppointmentService ..> Appointment : creates
-AppointmentService ..> AppointmentRequest : creates
-
-AdministrativeStaff --> AppointmentExportInterface : requests export
-AppointmentExportInterface --> AppointmentExportController : submits criteria
-AppointmentExportController --> AppointmentExportService : exports appointments
-AppointmentExportController ..> AppointmentExportCriteria : creates
-AppointmentExportService ..> Appointment : selects matching appointments
-AppointmentExportService ..> Patient : applies privacy rules
-AppointmentExportService ..> HealthcareProfessional : applies selection and privacy rules
-AppointmentExportService ..> Referral : filters by referral type
-AppointmentExportService ..> CalendarExportEvent : creates safe events
-AppointmentExportService --> ICalendarGateway : requests calendar creation
-ICalendar4jGateway ..|> ICalendarGateway : implements
-ICalendar4jGateway ..> iCal4j : serializes iCalendar
-ICalendarGateway ..> CalendarFile : returns
-AppointmentExportInterface ..> CalendarFile : downloads
-CalendarFile ..> ExternalCalendarApplication : imported by user
-ClinicalRecord ..> RAMQ : electronic transfer excluded
-ClinicalRecord ..> Pharmacy : electronic transfer excluded
-```
-
-
-
-
-## Iteration II
+## Domain classes and associations
 
 ```mermaid
 ---
@@ -473,8 +139,71 @@ class Referral {
 }
 
 %% =========================
-%% DESIGN CLASSES
+%% DOMAIN RELATIONSHIPS
 %% =========================
+
+HealthcareProfessional "0..*" -- "0..*" Specialty
+HealthcareProfessional "1" -- "0..*" Schedule
+HealthcareProfessional "0..*" -- "1..*" ClinicLocation
+ClinicLocation "1" -- "0..*" Schedule
+AdministrativeStaff "0..*" -- "1..*" ClinicLocation
+
+Patient "1" -- "0..*" AppointmentRequest
+AdministrativeStaff "0..1" -- "0..*" AppointmentRequest
+AppointmentRequest "1" -- "0..1" Appointment
+
+Patient "1" -- "0..*" Appointment
+HealthcareProfessional "1" -- "0..*" Appointment
+MedicalService "1" -- "0..*" Appointment
+
+Patient "1" -- "0..*" WaitlistEntry
+HealthcareProfessional "0..1" -- "0..*" WaitlistEntry
+Specialty "0..1" -- "0..*" WaitlistEntry
+AdministrativeStaff "0..*" -- "0..*" WaitlistEntry
+WaitlistEntry "1" -- "0..*" AppointmentOffer
+Schedule "1" -- "0..*" AppointmentOffer
+AdministrativeStaff "1" -- "0..*" AppointmentOffer
+AppointmentOffer "0..1" -- "0..1" Appointment
+
+MedicalService "0..*" -- "0..*" Resource
+
+Appointment "1" -- "0..1" Consultation
+HealthcareProfessional "1" -- "0..*" Consultation
+Patient "1" -- "0..*" Consultation
+Consultation "1" -- "0..1" ClinicalRecord
+
+Patient "1" -- "0..*" Referral
+HealthcareProfessional "1" -- "0..*" Referral
+Specialty "0..1" -- "0..*" Referral
+Referral "0..1" -- "0..*" Appointment
+
+```
+
+## Design classes and dependencies
+
+Consultation follow-ups use an approved `AppointmentRequest` linked to a confirmed `Appointment`.
+Resource reservation design is scheduled for Iteration III.
+The persistence layer uses repositories for storage access, a data mapper for object-relational
+mapping, and a data source to provide database connections.
+Administrative staff can export appointments matching one professional, one patient, or a referral
+type. The optional start date defaults to the current date; cancelled and earlier appointments are
+excluded. `AppointmentExportService` maps appointments to events containing only summary, time, and
+location, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
+details, diagnoses, and other confidential medical information. `ICalendarGateway` isolates the
+domain from iCal4j; its adapter handles library-specific calendar creation and serialization.
+
+```mermaid
+---
+config:
+  layout: elk
+  elk:
+    mergeEdges: false
+  class:
+    hideEmptyMembersBox: true
+---
+
+classDiagram
+direction LR
 
 class BookingInterface {
     <<Boundary>>
@@ -647,46 +376,7 @@ class iCal4j {
 }
 
 %% =========================
-%% DOMAIN ASSOCIATIONS
-%% =========================
-
-HealthcareProfessional "0..*" -- "0..*" Specialty
-HealthcareProfessional "1" -- "0..*" Schedule
-HealthcareProfessional "0..*" -- "1..*" ClinicLocation
-ClinicLocation "1" -- "0..*" Schedule
-AdministrativeStaff "0..*" -- "1..*" ClinicLocation
-
-Patient "1" -- "0..*" AppointmentRequest
-AdministrativeStaff "0..1" -- "0..*" AppointmentRequest
-AppointmentRequest "1" -- "0..1" Appointment
-
-Patient "1" -- "0..*" Appointment
-HealthcareProfessional "1" -- "0..*" Appointment
-MedicalService "1" -- "0..*" Appointment
-
-Patient "1" -- "0..*" WaitlistEntry
-HealthcareProfessional "0..1" -- "0..*" WaitlistEntry
-Specialty "0..1" -- "0..*" WaitlistEntry
-AdministrativeStaff "0..*" -- "0..*" WaitlistEntry
-WaitlistEntry "1" -- "0..*" AppointmentOffer
-Schedule "1" -- "0..*" AppointmentOffer
-AdministrativeStaff "1" -- "0..*" AppointmentOffer
-AppointmentOffer "0..1" -- "0..1" Appointment
-
-MedicalService "0..*" -- "0..*" Resource
-
-Appointment "1" -- "0..1" Consultation
-HealthcareProfessional "1" -- "0..*" Consultation
-Patient "1" -- "0..*" Consultation
-Consultation "1" -- "0..1" ClinicalRecord
-
-Patient "1" -- "0..*" Referral
-HealthcareProfessional "1" -- "0..*" Referral
-Specialty "0..1" -- "0..*" Referral
-Referral "0..1" -- "0..*" Appointment
-
-%% =========================
-%% DEPENDENCIES
+%% EXPERT RESPONSIBILITIES
 %% =========================
 
 BookingInterface --> AppointmentController : submits requests
