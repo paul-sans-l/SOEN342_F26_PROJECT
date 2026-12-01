@@ -1,6 +1,6 @@
 # Partial UML Class Diagram
 
-## Current Version: Iteration II with iCalendar Export
+## Iteration III 
 
 This version combines the Iteration II domain model with the implemented booking and availability
 operations, and adds the iCalendar export design. Payment tracking, prescription tracking, fees for
@@ -336,7 +336,7 @@ ClinicalRecord ..> Pharmacy : electronic transfer excluded
 
 
 
-## Previous Version: Separate Domain and Design Views
+## Iteration II
 
 ```mermaid
 ---
