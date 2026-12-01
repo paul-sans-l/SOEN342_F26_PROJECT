@@ -333,40 +333,8 @@ ClinicalRecord ..> RAMQ : electronic transfer excluded
 ClinicalRecord ..> Pharmacy : electronic transfer excluded
 ```
 
-### Sample iCalendar Export Sequence
 
-```mermaid
-sequenceDiagram
-    actor Staff as Administrative Staff
-    participant UI as AppointmentExportInterface
-    participant Controller as AppointmentExportController
-    participant Service as AppointmentExportService
-    participant Criteria as AppointmentExportCriteria
-    participant Appointment as Appointment
-    participant Gateway as ICalendarGateway
-    participant Adapter as ICalendar4jGateway
-    participant iCal4j
-    participant CalendarFile
 
-    Staff->>UI: selectPatient(patientId, startDate)
-    UI->>Controller: exportAppointments(criteria)
-    Controller->>Criteria: create selection criteria
-    Criteria-->>Controller: criteria
-    Controller->>Service: exportAppointments(criteria)
-    Service->>Appointment: find matching future non-cancelled appointments
-    Appointment-->>Service: matching appointments
-    Service->>Service: omit confidential fields and professional-calendar patient names
-    Service->>Service: create safe CalendarExportEvent list
-    Service->>Gateway: createCalendar(events)
-    Gateway->>Adapter: createCalendar(events)
-    Adapter->>iCal4j: serialize iCalendar data
-    iCal4j-->>Adapter: .ics text
-    Adapter-->>Gateway: CalendarFile
-    Gateway-->>Service: CalendarFile
-    Service-->>Controller: CalendarFile
-    Controller-->>UI: CalendarFile
-    UI-->>Staff: download .ics file
-```
 
 ## Previous Version: Separate Domain and Design Views
 
