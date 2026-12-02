@@ -41,18 +41,16 @@ flowchart LR
             changePriority(["Update Waiting List Priority"])
             removeWaitlist(["Remove Patient from Waiting List"])
             searchPatient(["Search Patient"])
-            prescription(["Issue Prescription"])
             followUp(["Request Follow-Up Appointment"])
-            invoice(["Generate Invoice"])
-            payment(["Record Payment"])
+            exportCalendar(["Export Appointments to Calendar"])
         end
     end
 
     patient --- book & searchAvailability & reschedule & cancel & joinWaitlist
     staff --- book & arrival & searchAvailability & makeAvailability & reschedule & cancel
     staff --- offer & manageWaitlist & changePriority & removeWaitlist
-    staff --- searchPatient & invoice & payment
-    professional --- consultation & referral & searchPatient & prescription & followUp
+    staff --- searchPatient & exportCalendar
+    professional --- consultation & referral & searchPatient & followUp
 
     book -.->|include| searchAvailability
     reschedule -.->|include| searchAvailability
