@@ -4,7 +4,7 @@ The diagram combines the domain model and the design classes in one view. Domain
 presentation-to-service dependencies, and service responsibilities are shown together.
 
 Consultation follow-ups use an approved `AppointmentRequest` linked to a confirmed `Appointment`.
-Resource reservation design is scheduled for Iteration III. The persistence layer uses repositories
+`ResourceAllocation` links each allocated `Resource` to an `Appointment` so that resource bookings can be checked for overlap. The persistence layer uses repositories
 for storage access, a data mapper for object-relational mapping, and a data source to provide database
 connections.
 
@@ -13,7 +13,7 @@ type. The optional start date defaults to the current date; cancelled and earlie
 excluded. `AppointmentExportService` maps appointments to events containing only summary, time, and
 location, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
 details, diagnoses, and other confidential medical information. `ICalendarGateway` isolates the
-domain from iCal4j; its adapter handles library-specific calendar creation and serialization.
+domain from iCal4j; its adapter handles library-specific calendar creation and serialization. It is the Gateway in the Gateway pattern.
 
 ```mermaid
 ---
@@ -122,6 +122,13 @@ class Resource {
     ID resourceId
     String name
     String resourceType
+    String status
+}
+
+class ResourceAllocation {
+    <<Object>>
+    ID allocationId
+    DateTime allocatedAt
     String status
 }
 
@@ -290,7 +297,6 @@ class AppointmentExportCriteria {
 class AppointmentExportService {
     <<Expert>>
     +exportAppointments(criteria)
-    +findMatchingAppointments(criteria, startDate)
     +toSafeCalendarEvents(appointments, selectionType)
 }
 
@@ -310,7 +316,7 @@ class CalendarFile {
 }
 
 class ICalendarGateway {
-    <<Gateway>>
+    <<interface>>
     +createCalendar(events)
 }
 
@@ -351,6 +357,8 @@ AdministrativeStaff "1" -- "0..*" AppointmentOffer
 AppointmentOffer "0..1" -- "0..1" Appointment
 
 MedicalService "0..*" -- "0..*" Resource
+Appointment "1" -- "0..*" ResourceAllocation : has
+Resource "1" -- "0..*" ResourceAllocation : reserves
 
 Appointment "1" -- "0..1" Consultation
 HealthcareProfessional "1" -- "0..*" Consultation
@@ -358,8 +366,9 @@ Patient "1" -- "0..*" Consultation
 Consultation "1" -- "0..1" ClinicalRecord
 
 Patient "1" -- "0..*" Referral
-HealthcareProfessional "1" -- "0..*" Referral
-Specialty "0..1" -- "0..*" Referral
+HealthcareProfessional "1" -- "0..*" Referral : referring professional
+HealthcareProfessional "0..1" -- "0..*" Referral : requested professional
+Specialty "0..1" -- "0..*" Referral : requested specialty
 Referral "0..1" -- "0..*" Appointment
 
 %% =========================
@@ -389,6 +398,7 @@ HealthcareProfessionalSchedule ..> ClinicLocation : accesses
 
 ResourceService ..> Resource : checks availability
 ResourceService ..> MedicalService : checks requirements
+ResourceService ..> ResourceAllocation : allocates and checks
 
 WaitingListService ..> WaitlistEntry : manages
 WaitingListService ..> AppointmentOffer : manages
