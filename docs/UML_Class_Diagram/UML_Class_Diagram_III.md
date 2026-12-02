@@ -1,8 +1,19 @@
 # Partial UML Class Diagram
 
-Both views describe the same partial design. The first shows the domain classes and their associations. The second shows how the interfaces, controllers, and services use those classes. Showing these relationships in two views makes the connectors easier to follow.
+The diagram combines the domain model and the design classes in one view. Domain associations,
+presentation-to-service dependencies, and service responsibilities are shown together.
 
-## Domain classes and associations
+Consultation follow-ups use an approved `AppointmentRequest` linked to a confirmed `Appointment`.
+Resource reservation design is scheduled for Iteration III. The persistence layer uses repositories
+for storage access, a data mapper for object-relational mapping, and a data source to provide database
+connections.
+
+Administrative staff can export appointments matching one professional, one patient, or a referral
+type. The optional start date defaults to the current date; cancelled and earlier appointments are
+excluded. `AppointmentExportService` maps appointments to events containing only summary, time, and
+location, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
+details, diagnoses, and other confidential medical information. `ICalendarGateway` isolates the
+domain from iCal4j; its adapter handles library-specific calendar creation and serialization.
 
 ```mermaid
 ---
@@ -15,7 +26,7 @@ config:
 ---
 
 classDiagram
-direction TB
+direction LR
 
 %% =========================
 %% DOMAIN OBJECTS
@@ -139,71 +150,8 @@ class Referral {
 }
 
 %% =========================
-%% DOMAIN RELATIONSHIPS
+%% PRESENTATION AND DESIGN CLASSES
 %% =========================
-
-HealthcareProfessional "0..*" -- "0..*" Specialty
-HealthcareProfessional "1" -- "0..*" Schedule
-HealthcareProfessional "0..*" -- "1..*" ClinicLocation
-ClinicLocation "1" -- "0..*" Schedule
-AdministrativeStaff "0..*" -- "1..*" ClinicLocation
-
-Patient "1" -- "0..*" AppointmentRequest
-AdministrativeStaff "0..1" -- "0..*" AppointmentRequest
-AppointmentRequest "1" -- "0..1" Appointment
-
-Patient "1" -- "0..*" Appointment
-HealthcareProfessional "1" -- "0..*" Appointment
-MedicalService "1" -- "0..*" Appointment
-
-Patient "1" -- "0..*" WaitlistEntry
-HealthcareProfessional "0..1" -- "0..*" WaitlistEntry
-Specialty "0..1" -- "0..*" WaitlistEntry
-AdministrativeStaff "0..*" -- "0..*" WaitlistEntry
-WaitlistEntry "1" -- "0..*" AppointmentOffer
-Schedule "1" -- "0..*" AppointmentOffer
-AdministrativeStaff "1" -- "0..*" AppointmentOffer
-AppointmentOffer "0..1" -- "0..1" Appointment
-
-MedicalService "0..*" -- "0..*" Resource
-
-Appointment "1" -- "0..1" Consultation
-HealthcareProfessional "1" -- "0..*" Consultation
-Patient "1" -- "0..*" Consultation
-Consultation "1" -- "0..1" ClinicalRecord
-
-Patient "1" -- "0..*" Referral
-HealthcareProfessional "1" -- "0..*" Referral
-Specialty "0..1" -- "0..*" Referral
-Referral "0..1" -- "0..*" Appointment
-
-```
-
-## Design classes and dependencies
-
-Consultation follow-ups use an approved `AppointmentRequest` linked to a confirmed `Appointment`.
-Resource reservation design is scheduled for Iteration III.
-The persistence layer uses repositories for storage access, a data mapper for object-relational
-mapping, and a data source to provide database connections.
-Administrative staff can export appointments matching one professional, one patient, or a referral
-type. The optional start date defaults to the current date; cancelled and earlier appointments are
-excluded. `AppointmentExportService` maps appointments to events containing only summary, time, and
-location, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
-details, diagnoses, and other confidential medical information. `ICalendarGateway` isolates the
-domain from iCal4j; its adapter handles library-specific calendar creation and serialization.
-
-```mermaid
----
-config:
-  layout: elk
-  elk:
-    mergeEdges: false
-  class:
-    hideEmptyMembersBox: true
----
-
-classDiagram
-direction LR
 
 class BookingInterface {
     <<Boundary>>
@@ -376,7 +324,46 @@ class iCal4j {
 }
 
 %% =========================
-%% EXPERT RESPONSIBILITIES
+%% DOMAIN ASSOCIATIONS
+%% =========================
+
+HealthcareProfessional "0..*" -- "0..*" Specialty
+HealthcareProfessional "1" -- "0..*" Schedule
+HealthcareProfessional "0..*" -- "1..*" ClinicLocation
+ClinicLocation "1" -- "0..*" Schedule
+AdministrativeStaff "0..*" -- "1..*" ClinicLocation
+
+Patient "1" -- "0..*" AppointmentRequest
+AdministrativeStaff "0..1" -- "0..*" AppointmentRequest
+AppointmentRequest "1" -- "0..1" Appointment
+
+Patient "1" -- "0..*" Appointment
+HealthcareProfessional "1" -- "0..*" Appointment
+MedicalService "1" -- "0..*" Appointment
+
+Patient "1" -- "0..*" WaitlistEntry
+HealthcareProfessional "0..1" -- "0..*" WaitlistEntry
+Specialty "0..1" -- "0..*" WaitlistEntry
+AdministrativeStaff "0..*" -- "0..*" WaitlistEntry
+WaitlistEntry "1" -- "0..*" AppointmentOffer
+Schedule "1" -- "0..*" AppointmentOffer
+AdministrativeStaff "1" -- "0..*" AppointmentOffer
+AppointmentOffer "0..1" -- "0..1" Appointment
+
+MedicalService "0..*" -- "0..*" Resource
+
+Appointment "1" -- "0..1" Consultation
+HealthcareProfessional "1" -- "0..*" Consultation
+Patient "1" -- "0..*" Consultation
+Consultation "1" -- "0..1" ClinicalRecord
+
+Patient "1" -- "0..*" Referral
+HealthcareProfessional "1" -- "0..*" Referral
+Specialty "0..1" -- "0..*" Referral
+Referral "0..1" -- "0..*" Appointment
+
+%% =========================
+%% DESIGN DEPENDENCIES
 %% =========================
 
 BookingInterface --> AppointmentController : submits requests
@@ -438,5 +425,4 @@ AppointmentExportService ..> CalendarExportEvent : creates safe events
 ICalendar4jGateway ..|> ICalendarGateway : implements
 ICalendar4jGateway ..> iCal4j : uses for serialization
 ICalendarGateway ..> CalendarFile : returns
-
 ```
