@@ -41,18 +41,16 @@ flowchart LR
             changePriority(["Update Waiting List Priority"])
             removeWaitlist(["Remove Patient from Waiting List"])
             searchPatient(["Search Patient"])
-            prescription(["Issue Prescription"])
             followUp(["Request Follow-Up Appointment"])
-            invoice(["Generate Invoice"])
-            payment(["Record Payment"])
+            exportCalendar(["Export Appointments to Calendar"])
         end
     end
 
     patient --- book & searchAvailability & reschedule & cancel & joinWaitlist
     staff --- book & arrival & searchAvailability & makeAvailability & reschedule & cancel
     staff --- offer & manageWaitlist & changePriority & removeWaitlist
-    staff --- searchPatient & invoice & payment
-    professional --- consultation & referral & searchPatient & prescription & followUp
+    staff --- searchPatient &  exportCalendar
+    professional --- consultation & referral & searchPatient &  followUp
 
     book -.->|include| searchAvailability
     reschedule -.->|include| searchAvailability
@@ -74,7 +72,7 @@ flowchart LR
 | --- | --- | --- |
 | Book Appointment | Patient, Administrative Staff | The system rechecks the selected slot before confirming the appointment. Staff can book on behalf of a patient at the clinic or over the phone. When the service requires predefined resources, the system checks their availability and allocates them to the confirmed appointment. |
 | Register Patient Arrival | Administrative Staff | Staff record that a patient has arrived for a scheduled appointment. |
-| Conduct Consultation | Healthcare Professional | The professional conducts and records the consultation associated with the appointment. |
+| Conduct Consultation | Healthcare Professional | The professional conducts and records the consultation associated with the appointment. When closing and finalizing the appointment, the system provides an **Additional Notes** free-text field for any additional details. |
 | Create Referral | Healthcare Professional | The professional creates a referral so the patient can receive another service or see an appropriate specialist or provider. |
 
 The fully dressed specifications cover the main success scenarios and their extensions.
@@ -95,6 +93,9 @@ The fully dressed specifications cover the main success scenarios and their exte
 | Cancel Appointment | Patient, Administrative Staff | Cancel the appointment, free its time slot, and trigger a check for eligible patients on the waiting list. |
 | Check Resource Availability | System | Check whether the required predefined examination rooms, equipment, or supporting roles are available for the selected medical service. Human resources are represented as roles. |
 | Validate Referral | System | Verify the referral when the requested service requires one. |
+| Export Appointments to Calendar | Administrative Staff | Select a professional, a patient, or a referral type and export matching booked appointments to an iCalendar (`.ics`) file. |
+
+The export includes appointments from the current date onward unless staff specify a start date. It excludes cancelled appointments, RAMQ numbers, insurance details, diagnoses, and other confidential medical information. A healthcare professional's calendar export also excludes patient names.
 
 ### Waiting list
 
@@ -107,15 +108,12 @@ The fully dressed specifications cover the main success scenarios and their exte
 | Update Waiting List Priority | Administrative Staff | Change the priority of a waitlist entry. |
 | Remove Patient from Waiting List | Administrative Staff | Optionally remove a patient after they decline an offer. |
 
-### Patient records, clinical follow-up, and billing
+### Patient records and clinical follow-up
 
 | Use case | Actor | Outcome |
 | --- | --- | --- |
 | Search Patient | Administrative Staff, Healthcare Professional | Find an existing patient record for an authorized task. |
-| Issue Prescription | Healthcare Professional | Record or issue a prescription following a consultation. |
 | Request Follow-Up Appointment | Healthcare Professional | Request a future appointment for continued care or assessment. |
-| Generate Invoice | Administrative Staff | Generate an invoice for applicable services. |
-| Record Payment | Administrative Staff | Record a payment against an invoice or charge. |
 
 ## Use-case relationships
 
