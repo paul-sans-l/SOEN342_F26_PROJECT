@@ -177,6 +177,7 @@ class referral {
     TEXT clinical_reason
     TEXT priority
     TEXT status
+    TEXT referral_type
 }
 
 class professional_specialty {
@@ -316,6 +317,6 @@ The class diagram's lower bound of `1..*` on `HealthcareProfessional` -- `Clinic
 - `Prescription`, `Medication`, `Invoice`, and `Payment` are not persisted. Per the External Systems guideline: "the Board of Directors decided to exclude payments and prescription tracking from this implementation. This includes recording applicable fees for uninsured services, generating invoices, and implementing electronic data transfer to RAMQ, pharmacies, etc. Instead, the users are advised to use 'additional notes' (provided as a free text field) to record any additional details in textual format, when closing and finalizing the appointment." The free text is stored in `clinical_record.additional_notes`.
 - `AppointmentExportCriteria`, `CalendarExportEvent`, and `CalendarFile` are value objects created during an export and are not stored.
 
-## Pending decision
+## Referral type
 
-- The export can select appointments by "a type of referral", but the class diagram does not yet define a referral type attribute. The `referral` table will gain the corresponding column once the team defines it.
+`referral.referral_type` stores `Referral.referralType`. The export uses it to select appointments by referral type. Required by the Iteration III guidelines (iCal Integration): "An administrative staff may select either a professional, a patient, or a type of referral and export the matching appointments."

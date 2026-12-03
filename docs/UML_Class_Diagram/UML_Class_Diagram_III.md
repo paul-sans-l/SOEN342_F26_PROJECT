@@ -154,6 +154,7 @@ class Referral {
     String clinicalReason
     String priority
     String status
+    String referralType
 }
 
 %% =========================
@@ -256,20 +257,20 @@ class ReferralInterface {
     <<Boundary>>
     +searchPatient(insuranceNumber)
     +selectPatient(patientId)
-    +createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId)
+    +createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId, referralType)
 }
 
 class ReferralController {
     <<Controller>>
     +searchPatient(insuranceNumber)
     +selectPatient(patientId)
-    +createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId, professional)
+    +createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId, referralType, professional)
     -validateReferralInformation(clinicalReason, priority, specialtyId, requestedProfessionalId)
 }
 
 class ReferralService {
     <<Expert>>
-    +createReferral(patient, professional, specialtyId, requestedProfessionalId, clinicalReason, priority)
+    +createReferral(patient, professional, specialtyId, requestedProfessionalId, clinicalReason, priority, referralType)
     +validateReferralInformation(clinicalReason, priority, specialtyId, requestedProfessionalId)
 }
 

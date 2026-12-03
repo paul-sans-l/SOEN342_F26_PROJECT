@@ -6,6 +6,7 @@ This version extends the [Iteration II version](./3_Create_Referral_SSD.md). Onl
 
 - System operations (`searchPatient`, `selectPatient`, `createReferral`) aligned with the Create Referral interaction diagram and class diagram, with the system shown as a black box. Required by the Iteration III guidelines (Deliverables): "Make sure previous all previous diagrams are correct and up-to-date, especially: SSDs, operation contracts, and relevant interaction diagrams."
 - `requestedProfessionalId` added to `createReferral`, and an error is returned when neither a requested specialty nor a requested professional is given. Required by the Iteration III guidelines (Formal Specifications): "Every referral must identify a requested specialty or professional."
+- `referralType` added to `createReferral` as an optional value, so that appointments can be exported by referral type. Required by the Iteration III guidelines (iCal Integration): "An administrative staff may select either a professional, a patient, or a type of referral and export the matching appointments."
 - The referring professional is the Healthcare Professional creating the referral. Required by the Iteration III guidelines (Formal Specifications): "Every referral must identify a referring professional."
 
 ```mermaid
@@ -24,7 +25,7 @@ sequenceDiagram
     System-->>HP: patient selected (patientId, firstName, lastName)
 
     Note over HP,System: specialtyId or requestedProfessionalId may be empty, but not both. The referring professional is the Healthcare Professional creating the referral.
-    HP->>System: createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId)
+    HP->>System: createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId, referralType)
     alt clinicalReason or priority is missing
         System-->>HP: error: required referral information missing
     else specialtyId and requestedProfessionalId are both empty
