@@ -4,7 +4,10 @@ param(
     [string]$AvailabilityCsv,
 
     [Parameter(Mandatory, ParameterSetName = 'Demo')]
-    [switch]$Demo
+    [switch]$Demo,
+
+    [Parameter(Mandatory, ParameterSetName = 'Check')]
+    [switch]$Check
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +30,10 @@ $entryPoint = 'soen342.Main'
 if ($Demo) {
     $sources += Join-Path $PSScriptRoot 'tests/soen342/PocDemo.java'
     $entryPoint = 'soen342.PocDemo'
+}
+if ($Check) {
+    $sources += Join-Path $PSScriptRoot 'tests/soen342/PersistenceCheck.java'
+    $entryPoint = 'soen342.PersistenceCheck'
 }
 $libDirectory = Join-Path $PSScriptRoot 'lib'
 $jars = @()

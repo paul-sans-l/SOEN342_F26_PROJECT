@@ -34,14 +34,22 @@ public final class HealthcareProfessionalSchedule {
 
     private final Clock clock;
     private final AppointmentService appointments;
+    private final ScheduleRepository repository;
     private Map<Integer, ClinicLocation> locations = new LinkedHashMap<>();
     private Map<Integer, Specialty> specialties = new LinkedHashMap<>();
     private Map<Integer, HealthcareProfessional> professionals = new LinkedHashMap<>();
     private Map<Integer, Schedule> schedules = new LinkedHashMap<>();
 
-    public HealthcareProfessionalSchedule(Clock clock, AppointmentService appointments) {
+    public HealthcareProfessionalSchedule(Clock clock, AppointmentService appointments,
+                                          ScheduleRepository repository) {
         this.clock = clock;
         this.appointments = appointments;
+        this.repository = repository;
+        repository.findAllLocations().forEach(location -> locations.put(location.locationId(), location));
+        repository.findAllSpecialties().forEach(specialty -> specialties.put(specialty.specialtyId(), specialty));
+        repository.findAllProfessionals().forEach(professional ->
+                professionals.put(professional.professionalId(), professional));
+        repository.findAllSchedules().forEach(schedule -> schedules.put(schedule.scheduleId(), schedule));
     }
 
     public int loadClinicLocations(Path file) throws IOException {
@@ -52,6 +60,7 @@ public final class HealthcareProfessionalSchedule {
             Csv.putRecord(updated, id, new ClinicLocation(id,
                     Csv.required(row.get(1), "Clinic name"), row.get(2)));
         }
+        repository.saveLocations(updated.values());
         locations = updated;
         return rows.size();
     }
@@ -110,6 +119,8 @@ public final class HealthcareProfessionalSchedule {
         }
 
         int added = importedSchedules.size() - schedules.size();
+        repository.saveAvailability(importedSpecialties.values(), importedProfessionals.values(),
+                importedSchedules.values());
         specialties = importedSpecialties;
         professionals = importedProfessionals;
         schedules = importedSchedules;
@@ -184,6 +195,7 @@ public final class HealthcareProfessionalSchedule {
         if (created.isEmpty()) {
             throw new IllegalArgumentException("no date matches the repetition pattern");
         }
+        repository.saveSchedules(created);
         created.forEach(schedule -> schedules.put(schedule.scheduleId(), schedule));
         return List.copyOf(created);
     }

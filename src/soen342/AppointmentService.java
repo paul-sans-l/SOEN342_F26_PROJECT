@@ -15,11 +15,18 @@ public final class AppointmentService {
             List.of("Service ID", "Name", "Description", "Requires Resources");
 
     private final Clock clock;
+    private final AppointmentRepository appointmentRepository;
+    private final MedicalServiceRepository serviceRepository;
     private final List<Appointment> appointments = new ArrayList<>();
     private Map<Integer, MedicalService> services = new LinkedHashMap<>();
 
-    public AppointmentService(Clock clock) {
+    public AppointmentService(Clock clock, AppointmentRepository appointmentRepository,
+                              MedicalServiceRepository serviceRepository) {
         this.clock = clock;
+        this.appointmentRepository = appointmentRepository;
+        this.serviceRepository = serviceRepository;
+        serviceRepository.findAll().forEach(service -> services.put(service.serviceId(), service));
+        appointments.addAll(appointmentRepository.findAll());
     }
 
     public int loadMedicalServices(Path file) throws IOException {
@@ -35,12 +42,17 @@ public final class AppointmentService {
             Csv.putRecord(updated, id, new MedicalService(id, Csv.required(row.get(1), "Service name"),
                     row.get(2), Boolean.parseBoolean(requiresResources)));
         }
+        serviceRepository.saveAll(updated.values());
         services = updated;
         return rows.size();
     }
 
     public List<MedicalService> medicalServices() {
         return List.copyOf(services.values());
+    }
+
+    public List<Appointment> allAppointments() {
+        return List.copyOf(appointments);
     }
 
     public List<Appointment> appointmentsForPatient(int patientId) {
@@ -69,10 +81,11 @@ public final class AppointmentService {
             throw new IllegalArgumentException("required resource unavailable");
         }
 
-        int nextId = appointments.size() + 1;
+        int nextId = appointments.stream().mapToInt(Appointment::appointmentId).max().orElse(0) + 1;
         var request = new AppointmentRequest(nextId, LocalDateTime.now(clock), "Approved", patient);
         var appointment = new Appointment(nextId, schedule.startTime(), schedule.endTime(), "Confirmed",
                 patient, professional, schedule.location(), service, request);
+        appointmentRepository.save(appointment);
         appointments.add(appointment);
         return appointment;
     }

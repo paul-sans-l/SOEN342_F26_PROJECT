@@ -18,18 +18,25 @@ public final class PocDemo {
 
     public static void main(String[] args) throws IOException {
         Path export = Files.createTempFile("soen342-availability-demo-", ".csv");
+        Path databaseDirectory = Files.createTempDirectory("soen342-demo-db-");
         boolean passed = false;
         try {
-            runDemo(export);
+            runDemo(export, new DataSource(databaseDirectory.resolve("clinic.db"), Path.of("db", "schema.sql")));
             passed = true;
         } finally {
             if (!passed) {
                 Files.deleteIfExists(export);
             }
+            try (var files = Files.list(databaseDirectory)) {
+                for (Path file : files.toList()) {
+                    Files.deleteIfExists(file);
+                }
+            }
+            Files.deleteIfExists(databaseDirectory);
         }
     }
 
-    private static void runDemo(Path export) throws IOException {
+    private static void runDemo(Path export, DataSource dataSource) throws IOException {
         Clock clock = Clock.fixed(Instant.parse("2026-11-01T14:00:00Z"), ZoneId.of("America/Toronto"));
         Path demoData = Path.of("data", "demo");
         Path availabilityCsv = demoData.resolve("professional_availability.csv");
@@ -63,7 +70,7 @@ public final class PocDemo {
                      return answer;
                  }
              }) {
-            new Main(input, output, clock, availabilityCsv).run();
+            new Main(input, output, clock, dataSource, availabilityCsv).run();
         }
         String console = transcript.toString(StandardCharsets.UTF_8);
         screen.print(console);
