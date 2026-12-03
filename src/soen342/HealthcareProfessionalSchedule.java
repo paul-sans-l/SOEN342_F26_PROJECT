@@ -156,6 +156,16 @@ public final class HealthcareProfessionalSchedule {
         return List.copyOf(specialties.values());
     }
 
+    /** Returns the specialty, or null when there is none with this id. */
+    public Specialty findSpecialty(int specialtyId) {
+        return specialties.get(specialtyId);
+    }
+
+    /** Returns the professional, or null when there is none with this id. */
+    public HealthcareProfessional findProfessional(int professionalId) {
+        return professionals.get(professionalId);
+    }
+
     public HealthcareProfessional selectProfessional(int professionalId) {
         HealthcareProfessional professional = professionals.get(professionalId);
         if (professional == null) {

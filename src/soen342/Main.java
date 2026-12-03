@@ -29,10 +29,14 @@ public final class Main {
             patients = new PatientRepository(dataSource);
             schedules = new ScheduleRepository(dataSource);
             var services = new MedicalServiceRepository(dataSource);
+            var referrals = new ReferralRepository(dataSource, patients, schedules);
+            var resourceService = new ResourceService(clock, new ResourceRepository(dataSource));
             appointments = new AppointmentService(clock,
-                    new AppointmentRepository(dataSource, patients, schedules, services), services);
+                    new AppointmentRepository(dataSource, patients, schedules, services, referrals), services,
+                    resourceService);
             availability = new HealthcareProfessionalSchedule(clock, appointments, schedules);
-            booking = new BookingInterface(new AppointmentController(patients, availability, appointments));
+            booking = new BookingInterface(
+                    new AppointmentController(patients, availability, appointments, referrals));
         }
     }
 

@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS referral (
     clinical_reason TEXT,
     priority TEXT,
     status TEXT,
+    referral_type TEXT,
     CHECK (referring_professional_id IS NOT NULL),
     CHECK (requested_specialty_id IS NOT NULL OR requested_professional_id IS NOT NULL)
 );

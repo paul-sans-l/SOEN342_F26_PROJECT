@@ -26,11 +26,13 @@ public final class PersistenceCheck {
             var patients = new PatientRepository(dataSource);
             var schedules = new ScheduleRepository(dataSource);
             var services = new MedicalServiceRepository(dataSource);
-            var appointmentRepository = new AppointmentRepository(dataSource, patients, schedules, services);
-            var appointments = new AppointmentService(clock, appointmentRepository, services);
+            var referrals = new ReferralRepository(dataSource, patients, schedules);
+            var appointmentRepository = new AppointmentRepository(dataSource, patients, schedules, services, referrals);
+            var resourceService = new ResourceService(clock, new ResourceRepository(dataSource));
+            var appointments = new AppointmentService(clock, appointmentRepository, services, resourceService);
             var availability = new HealthcareProfessionalSchedule(clock, appointments, schedules);
             return new Session(dataSource, patients, schedules, services, appointmentRepository, appointments,
-                    availability, new AppointmentController(patients, availability, appointments));
+                    availability, new AppointmentController(patients, availability, appointments, referrals));
         }
     }
 
