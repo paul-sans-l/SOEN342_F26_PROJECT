@@ -16,7 +16,13 @@ param(
     [switch]$Export,
 
     [Parameter(Mandatory, ParameterSetName = 'Consultation')]
-    [switch]$Consultation
+    [switch]$Consultation,
+
+    [Parameter(Mandatory, ParameterSetName = 'Verify')]
+    [switch]$Verify,
+
+    [Parameter(Mandatory, ParameterSetName = 'All')]
+    [switch]$All
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,6 +62,17 @@ if ($Consultation) {
     $sources += Join-Path $PSScriptRoot 'tests/soen342/ConsultationCheck.java'
     $entryPoint = 'soen342.ConsultationCheck'
 }
+if ($Verify) {
+    $sources += Join-Path $PSScriptRoot 'tests/soen342/IterationIIIVerification.java'
+    $entryPoint = 'soen342.IterationIIIVerification'
+}
+$allPrograms = @('PocDemo', 'PersistenceCheck', 'BusinessRulesCheck', 'ExportCheck', 'ConsultationCheck',
+    'IterationIIIVerification')
+if ($All) {
+    foreach ($program in $allPrograms) {
+        $sources += Join-Path $PSScriptRoot "tests/soen342/$program.java"
+    }
+}
 $libDirectory = Join-Path $PSScriptRoot 'lib'
 $jars = @()
 if (Test-Path -LiteralPath $libDirectory -PathType Container) {
@@ -70,7 +87,22 @@ try {
     $classpath = (@($classes) + $jars) -join [System.IO.Path]::PathSeparator
     & $compiler.Source --release 17 -encoding UTF-8 -cp $classpath -d $classes @sources
     $code = $LASTEXITCODE
-    if ($code -eq 0) {
+    if ($code -eq 0 -and $All) {
+        # Each program runs in its own java process; keep going after a failure and report at the end.
+        $summary = @()
+        foreach ($program in $allPrograms) {
+            Write-Host "=================== $program ==================="
+            & $runtime -cp $classpath "soen342.$program"
+            $summary += [pscustomobject]@{ Program = $program; Code = $LASTEXITCODE }
+        }
+        Write-Host '=================== SUMMARY ==================='
+        foreach ($entry in $summary) {
+            Write-Host ('{0}  {1}' -f $(if ($entry.Code -eq 0) { 'PASS' } else { 'FAIL' }), $entry.Program)
+        }
+        $failed = @($summary | Where-Object { $_.Code -ne 0 }).Count
+        Write-Host $(if ($failed -eq 0) { 'OVERALL: PASS' } else { 'OVERALL: FAIL' })
+        $code = if ($failed -eq 0) { 0 } else { 1 }
+    } elseif ($code -eq 0) {
         & $runtime -cp $classpath $entryPoint @pocArguments
         $code = $LASTEXITCODE
     }
