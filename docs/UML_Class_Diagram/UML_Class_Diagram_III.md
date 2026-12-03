@@ -161,11 +161,16 @@ class Referral {
 %% PRESENTATION AND DESIGN CLASSES
 %% =========================
 
+class Main {
+    <<Console>>
+    +run()
+}
+
 class BookingInterface {
     <<Boundary>>
-    +requestAppointment(startTime, endTime)
-    +requestAppointmentForPatient(patientId, startTime, endTime)
-    +displayOperationResult()
+    +identification(firstName, lastName, insuranceNumber)
+    +requestAppointment(scheduleId, serviceId, referralId)
+    +registerArrival(appointmentId)
 }
 
 class AppointmentController {
@@ -212,6 +217,15 @@ class ReferralRepository {
     +save(referral)
     +findById(referralId)
     +findAll()
+    +existsWithType(referralType)
+}
+
+class ConsultationRepository {
+    <<Repository>>
+    +saveConsultation(consultation)
+    +saveClinicalRecord(clinicalRecord)
+    +findConsultationByAppointment(appointment)
+    +findClinicalRecordByConsultation(consultationId)
 }
 
 class ResourceRepository {
@@ -238,6 +252,8 @@ class AppointmentService {
     <<Expert>>
     +createAppointment()
     +validateAppointment(appointment, schedule)
+    +registerArrival(appointmentId)
+    +updateStatus(appointmentId, status)
     +cancelAppointment()
 }
 
@@ -269,24 +285,25 @@ class WaitingListService {
 
 class ConsultationInterface {
     <<Boundary>>
+    +identifyProfessional(professionalId)
     +startConsultation(appointmentId)
-    +recordClinicalInformation(details)
+    +recordClinicalInformation(observations, diagnosis, treatmentRecommendations, followUpRequirements)
     +requestFollowUpAppointment(startTime, endTime)
     +endConsultation(additionalNotes)
 }
 
 class ConsultationController {
     <<Controller>>
-    +startConsultation(appointmentId, professional)
-    +recordClinicalInformation(details)
+    +startConsultation(appointmentId, professionalId)
+    +recordClinicalInformation(observations, diagnosis, treatmentRecommendations, followUpRequirements)
     +requestFollowUpAppointment(startTime, endTime)
     +endConsultation(additionalNotes)
 }
 
 class ConsultationService {
     <<Expert>>
-    +startConsultation(appointmentId, professional)
-    +recordClinicalInformation(details)
+    +startConsultation(appointmentId, professionalId)
+    +recordClinicalInformation(observations, diagnosis, treatmentRecommendations, followUpRequirements)
     +requestFollowUpAppointment(startTime, endTime)
     +endConsultation(additionalNotes)
 }
@@ -413,6 +430,11 @@ Referral "0..1" -- "0..*" Appointment
 %% DESIGN DEPENDENCIES
 %% =========================
 
+Main --> BookingInterface : starts booking and arrival
+Main --> ReferralInterface : starts referrals
+Main --> ConsultationInterface : starts consultations
+Main --> AppointmentExportInterface : starts exports
+
 BookingInterface --> AppointmentController : submits requests
 
 AppointmentController ..> PatientRepository : uses
@@ -467,6 +489,9 @@ ConsultationService ..> Consultation : manages
 ConsultationService ..> ClinicalRecord : manages
 ConsultationService ..> HealthcareProfessionalSchedule : checks follow-up availability
 ConsultationService ..> AppointmentService : books follow-ups
+ConsultationService ..> ConsultationRepository : persists and retrieves
+ConsultationRepository ..> DataMapper : maps consultations
+ConsultationRepository ..> DataSource : accesses storage
 
 ReferralInterface --> ReferralController : submits requests
 ReferralController ..> PatientRepository : looks up patients
@@ -481,6 +506,9 @@ ReferralService ..> HealthcareProfessionalSchedule : identifies specialty and pr
 AppointmentExportInterface --> AppointmentExportController : submits export criteria
 AppointmentExportController ..> AppointmentExportService : uses
 AppointmentExportController ..> AppointmentExportCriteria : creates
+AppointmentExportController ..> PatientRepository : checks the patient exists
+AppointmentExportController ..> HealthcareProfessionalSchedule : checks the professional exists
+AppointmentExportController ..> ReferralRepository : checks the referral type exists
 AppointmentExportService ..> AppointmentRepository : finds matching appointments
 AppointmentExportService ..> ICalendarGateway : creates calendar file
 AppointmentExportService ..> CalendarExportEvent : creates safe events

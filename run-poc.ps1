@@ -10,7 +10,13 @@ param(
     [switch]$Check,
 
     [Parameter(Mandatory, ParameterSetName = 'Rules')]
-    [switch]$Rules
+    [switch]$Rules,
+
+    [Parameter(Mandatory, ParameterSetName = 'Export')]
+    [switch]$Export,
+
+    [Parameter(Mandatory, ParameterSetName = 'Consultation')]
+    [switch]$Consultation
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,6 +47,14 @@ if ($Check) {
 if ($Rules) {
     $sources += Join-Path $PSScriptRoot 'tests/soen342/BusinessRulesCheck.java'
     $entryPoint = 'soen342.BusinessRulesCheck'
+}
+if ($Export) {
+    $sources += Join-Path $PSScriptRoot 'tests/soen342/ExportCheck.java'
+    $entryPoint = 'soen342.ExportCheck'
+}
+if ($Consultation) {
+    $sources += Join-Path $PSScriptRoot 'tests/soen342/ConsultationCheck.java'
+    $entryPoint = 'soen342.ConsultationCheck'
 }
 $libDirectory = Join-Path $PSScriptRoot 'lib'
 $jars = @()

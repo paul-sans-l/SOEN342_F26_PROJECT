@@ -80,7 +80,7 @@ public final class Main {
     }
 
     void run() throws IOException {
-        output.println("Appointment Tracking System | Iteration II PoC");
+        output.println("Appointment Tracking System | Iteration III");
         try {
             if (!new ScheduleRepository(dataSource).findAllLocations().isEmpty()) {
                 session = new Session(clock, dataSource);

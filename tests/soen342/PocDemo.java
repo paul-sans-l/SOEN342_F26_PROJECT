@@ -49,7 +49,7 @@ public final class PocDemo {
                 "weekly", "MONDAY", "09:00", "12:00",
                 "5", "specialty", "1", "2026-11-02", "2026-11-16",
                 "6", "Emily", "Walker", "DEMO-001", "professional", "1",
-                "2026-11-09", "2026-11-09", "11", "1",
+                "2026-11-09", "2026-11-09", "11", "1", "", // Service 1, no referral.
                 "3",                                       // View the confirmed reservation.
                 "7", export.toString(),
                 "5", "professional", "1", "2026-11-09", "2026-11-09", // Check the booked slot.

@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import net.fortuna.ical4j.data.CalendarOutputter;
 import net.fortuna.ical4j.model.Calendar;
+import net.fortuna.ical4j.model.ParameterList;
 import net.fortuna.ical4j.model.component.VEvent;
 import net.fortuna.ical4j.model.property.CalScale;
 import net.fortuna.ical4j.model.property.ProdId;
@@ -24,8 +25,8 @@ public final class ICalendar4jGateway implements ICalendarGateway {
     public CalendarFile createCalendar(List<CalendarExportEvent> events) {
         var calendar = new Calendar();
         calendar.add(new ProdId(PRODID));
-        calendar.add(new Version());
-        calendar.add(new CalScale());
+        calendar.add(new Version(new ParameterList(), Version.VALUE_2_0));
+        calendar.add(new CalScale(CalScale.VALUE_GREGORIAN));
         for (CalendarExportEvent event : events) {
             var vevent = new VEvent(event.startTime(), event.endTime(), event.summary());
             vevent.add(new Uid(UUID.randomUUID() + "@soen342.appointments"));
