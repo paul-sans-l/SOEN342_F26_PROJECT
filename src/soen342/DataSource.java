@@ -6,12 +6,23 @@ import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Data Source pattern: the only class that knows the JDBC URL. Hands out SQLite connections with
  * foreign keys enabled and creates the schema the first time a connection is requested.
  */
 public final class DataSource {
+    /** One ISO-8601 format for every stored timestamp so that SQL string comparison orders correctly. */
+    static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
+
+    /** A unit of database work run on one connection. */
+    @FunctionalInterface
+    interface Work {
+        void run(Connection connection) throws SQLException;
+    }
+
     private final Path databaseFile;
     private final Path schemaFile;
     private boolean initialized;
@@ -43,6 +54,34 @@ public final class DataSource {
             connection.close();
             throw e;
         }
+    }
+
+    static String format(LocalDateTime value) {
+        return value.format(DATE_TIME);
+    }
+
+    static LocalDateTime parseDateTime(String value) {
+        return LocalDateTime.parse(value, DATE_TIME);
+    }
+
+    /** Runs the work in one transaction; SQL failures are rethrown unchecked after rollback. */
+    void inTransaction(Work work) {
+        try (var connection = getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                work.run(connection);
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw failure(e);
+        }
+    }
+
+    static IllegalStateException failure(SQLException e) {
+        return new IllegalStateException("Database error: " + e.getMessage(), e);
     }
 
     private void createDatabaseDirectory() throws SQLException {

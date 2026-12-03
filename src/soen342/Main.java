@@ -19,14 +19,19 @@ import java.util.stream.Collectors;
 
 public final class Main {
     private static final class Session {
-        final PatientRepository patients = new PatientRepository();
+        final PatientRepository patients;
+        final ScheduleRepository schedules;
         final AppointmentService appointments;
         final HealthcareProfessionalSchedule availability;
         final BookingInterface booking;
 
-        Session(Clock clock) {
-            appointments = new AppointmentService(clock);
-            availability = new HealthcareProfessionalSchedule(clock, appointments);
+        Session(Clock clock, DataSource dataSource) {
+            patients = new PatientRepository(dataSource);
+            schedules = new ScheduleRepository(dataSource);
+            var services = new MedicalServiceRepository(dataSource);
+            appointments = new AppointmentService(clock,
+                    new AppointmentRepository(dataSource, patients, schedules, services), services);
+            availability = new HealthcareProfessionalSchedule(clock, appointments, schedules);
             booking = new BookingInterface(new AppointmentController(patients, availability, appointments));
         }
     }
@@ -34,13 +39,16 @@ public final class Main {
     private final BufferedReader input;
     private final PrintStream output;
     private final Clock clock;
+    private final DataSource dataSource;
     private final Path defaultAvailabilityCsv;
     private Session session;
 
-    Main(BufferedReader input, PrintStream output, Clock clock, Path defaultAvailabilityCsv) {
+    Main(BufferedReader input, PrintStream output, Clock clock, DataSource dataSource,
+         Path defaultAvailabilityCsv) {
         this.input = input;
         this.output = output;
         this.clock = clock;
+        this.dataSource = dataSource;
         this.defaultAvailabilityCsv = defaultAvailabilityCsv;
     }
 
@@ -51,11 +59,22 @@ public final class Main {
         Path defaultAvailabilityCsv = Path.of(args.length == 0 ? "data/professional_availability.csv" : args[0]);
         var reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         var output = new PrintStream(System.out, true, StandardCharsets.UTF_8);
-        new Main(reader, output, Clock.systemDefaultZone(), defaultAvailabilityCsv).run();
+        new Main(reader, output, Clock.systemDefaultZone(), DataSource.defaultSource(),
+                defaultAvailabilityCsv).run();
     }
 
     void run() throws IOException {
         output.println("Appointment Tracking System | Iteration II PoC");
+        try {
+            if (!new ScheduleRepository(dataSource).findAllLocations().isEmpty()) {
+                session = new Session(clock, dataSource);
+                output.printf("Loaded from database: %d patients, %d schedules, %d appointments.%n",
+                        session.patients.patients().size(), session.schedules.findAllSchedules().size(),
+                        session.appointments.allAppointments().size());
+            }
+        } catch (IllegalStateException exception) {
+            output.println("Error: " + exception.getMessage());
+        }
         while (true) {
             output.println("""
 
@@ -87,7 +106,7 @@ public final class Main {
                 }
             } catch (EOFException exception) {
                 return;
-            } catch (IOException | IllegalArgumentException | DateTimeException exception) {
+            } catch (IOException | IllegalArgumentException | IllegalStateException | DateTimeException exception) {
                 output.println("Error: " + exception.getMessage());
             }
         }
@@ -127,7 +146,7 @@ public final class Main {
             throw new IllegalArgumentException("Press Enter for samples or type custom");
         }
 
-        var loaded = new Session(clock);
+        var loaded = new Session(clock, dataSource);
         loaded.availability.loadClinicLocations(clinicCsv);
         loaded.patients.loadPatients(patientCsv);
         loaded.appointments.loadMedicalServices(serviceCsv);
