@@ -42,7 +42,7 @@ sequenceDiagram
         Controller->>Controller: startDate = today
     end
  
-    Controller->>Criteria: «create»(selectionType, selectionId, startDate)
+    Controller->>Criteria: «create»(selectionType, selectionId, referralType, startDate)
     Controller->>+Service: exportAppointments(criteria)
     Service->>+Repo: findMatchingAppointments(criteria)
     Note right of Repo: Selects appointments of the professional<br/>that start on or after startDate<br/>and whose status is not Cancelled.<br/>DataMapper and DataSource are omitted.
@@ -76,7 +76,7 @@ sequenceDiagram
         Gateway-->>-Service: CalendarFile
         Service-->>Controller: CalendarFile
         Controller-->>UI: CalendarFile
-        UI->>UI: downloadCalendar() writes the .ics file
+        UI->>UI: downloadCalendar(directory) writes the .ics file
         UI-->>Console: saved file path
         Console-->>Staff: export saved (path, number of events)
     end
@@ -98,7 +98,7 @@ sequenceDiagram
 ### Domain layer: the business logic
  
 * `exportController:AppointmentExportController`: the controller. It is the first domain object to receive the request. It prepares the request and gives the work to the service. It does not do the work itself.
-* `criteria:AppointmentExportCriteria`: a small value object that holds the search filters: the selection type (professional, patient, or referral type), the ID, and the start date.
+* `criteria:AppointmentExportCriteria`: a small value object that holds the search filters: the selection type (professional, patient, or referral type), the ID, the referral type (empty here), and the start date.
 * `exportService:AppointmentExportService`: the expert class. It does the real work: it finds the appointments, removes private data, and asks for the calendar file.
 * `a:Appointment`: one booked appointment. Its start time, end time, and medical service are read for the export.
 * `service:MedicalService`: the medical service of the appointment. Only its name is used in the event summary.

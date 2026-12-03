@@ -5,6 +5,88 @@ Luca Nasrallah - 40316548 - Section H HB
 Juan Carlos Bastidas - 40228022 - Section H HC
 
 ---
+## Iteration III: deployment and OCL
+
+Iteration III makes the system fully functional: SQLite persistence, the business rules specified in OCL, and export of booked appointments to iCalendar (`.ics`) files through the Gateway pattern.
+
+### Deliverables
+
+| Deliverable required by the guidelines | Where it is |
+| --- | --- |
+| Updated use-case diagram | [Use_Case_Model.md](./docs/Use_Case_Model/Use_Case_Model.md) |
+| Updated UML class diagram | [UML_Class_Diagram_III.md](./docs/UML_Class_Diagram/UML_Class_Diagram_III.md) ([PNG](./docs/UML_Class_Diagram/UML_Class_Diagram_III.png)) |
+| System Data Model in UML | [System_Data_Model.md](./docs/UML_Data_Model/System_Data_Model.md), implemented by [db/schema.sql](./db/schema.sql) |
+| Sequence diagram for the sample export | [11_Calendar_Export_System_Diagram.md](./docs/System_Sequence_diagram/11_Calendar_Export_System_Diagram.md) |
+| OCL constraints | [OCL_expression.md](./docs/OCL_expression/OCL_expression.md) |
+| Final project code with README | [src/soen342](./src/soen342/), this file |
+| SSDs, operation contracts and interaction diagrams kept up to date | Iteration III versions end in `_III`: [SSDs](./docs/System_Sequence_diagram/), [contracts](./docs/System_operations_contracts/Contracts_System_Operations_III.md), [interaction diagrams](./docs/UML_Interactions_diagram/). The new [export SSD](./docs/System_Sequence_diagram/12_Export_Appointments_SSD.md) and [waitlist priority SSD](./docs/System_Sequence_diagram/13_Update_Waitlist_Priority_SSD.md) were added. Iteration II files are unchanged. |
+
+### How the requirements are met
+
+| Requirement | Implementation |
+| --- | --- |
+| Persistency with SQLite (Object-Relational Structural and Data Source Architectural Patterns) | `DataSource` (Data Source) opens SQLite connections and creates the schema. Each repository uses a nested `DataMapper` (Data Mapper). Tables use Identity Field, Foreign Key Mapping and Association Table Mapping, as described in the data model. |
+| Business rules (OCL) | Start before end: `Appointment` and a database CHECK. Referring professional and requested specialty or professional: `Referral`, `ReferralService` and database constraints. Availability and professional double booking: `AppointmentService.validateAppointment`. Resource double booking: `ResourceService`. Back-to-back appointments (9:00-9:30 and 9:30-10:00) are not overlapping. |
+| iCal export | Staff select a professional, a patient or a referral type; the start date defaults to today; cancelled appointments are excluded. Events hold only the medical service name and the start and end times: no names, RAMQ or insurance numbers, diagnoses or notes. `ICalendarGateway` is the Gateway; `ICalendar4jGateway` is the only class that uses iCal4j. |
+| External systems | Payments, invoices, prescriptions and electronic transfers are not implemented. Option 10 stores free-text additional notes when the consultation closes and the appointment becomes `Completed`. |
+
+### Requirements
+
+- JDK 17 or newer, with `java` and `javac` on `PATH`. Check with `javac -version`.
+  - macOS: `/usr/bin/java` is only a placeholder that prints "Unable to locate a Java Runtime" until a JDK is installed. With Homebrew, run `brew install openjdk`, then add it to `PATH` (once, in `~/.zshrc`):
+    ```bash
+    echo 'export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+    ```
+  - Windows: install a JDK (for example Eclipse Temurin) and make sure `javac` is on `PATH`.
+- The jars in [lib/](./lib/), already in the repository: `sqlite-jdbc` (SQLite driver), and `ical4j` with its dependencies `slf4j-api`, `commons-codec`, `commons-lang3` and `threeten-extra`. The launchers add every jar in `lib/` to the classpath.
+
+### Run
+
+Run the launcher from the repository root. It compiles the sources and opens the console menu.
+
+| | Windows (PowerShell) | macOS / Linux (Terminal) |
+| --- | --- | --- |
+| Console menu | `.\run-poc.ps1` | `./run.sh` |
+| Different availability CSV | `.\run-poc.ps1 -AvailabilityCsv path.csv` | `./run.sh path.csv` |
+
+The `SLF4J(W): No SLF4J providers were found` lines printed at start-up come from iCal4j's logging library and are harmless.
+
+The database is created at `data/clinic.db` on first use. On later runs the console prints `Loaded from database: ...` and continues with the stored data. Delete `data/clinic.db` to start again with an empty database. Exported calendars are written to `exports/` by default.
+
+| Option | What it does |
+| --- | --- |
+| 1-7 | Iteration II operations: import, view, make and search availability, book, export availability to CSV. Booking now asks for an optional referral ID. |
+| 8. Create a referral | Referring professional, patient, clinical reason, priority, requested specialty or professional, and optional referral type. |
+| 9. Register patient arrival | Marks today's confirmed appointment as `Arrived`. |
+| 10. Conduct consultation | Records the clinical information and the additional notes, then marks the appointment `Completed`. |
+| 11. Export appointments to iCalendar (.ics) | Exports by professional, patient or referral type from a start date (blank for today). |
+
+### Automated checks
+
+Each command compiles the code and runs one check against a temporary database, so `data/clinic.db` is not touched. Every check prints `PASS`/`FAIL` lines, ends with `ALL CHECKS PASSED` (the demo prints one `PASS` line), and exits with an error if a check fails.
+
+| Windows (PowerShell) | macOS / Linux | What it verifies |
+| --- | --- | --- |
+| `.\run-poc.ps1 -Demo` | `./run.sh --demo` | The Iteration II walkthrough, now running on SQLite. |
+| `.\run-poc.ps1 -Check` | `./run.sh --check` | Data is stored and read back in a new session. |
+| `.\run-poc.ps1 -Rules` | `./run.sh --rules` | The six OCL business rules and the referral rules. |
+| `.\run-poc.ps1 -Export` | `./run.sh --export` | Selection, start date, cancelled exclusion, confidentiality, and a valid `.ics` file parsed by iCal4j. |
+| `.\run-poc.ps1 -Consultation` | `./run.sh --consultation` | Arrival, consultation, additional notes and `Completed` status, and that no payment or prescription code exists. |
+
+### Try it by hand
+
+The sample schedules are in November 2026, so create future availability before booking:
+
+1. Option 1, then Enter at each prompt to load the sample CSVs.
+2. Option 4: professional `1`, clinic `1`, a future Monday as start and end date, `weekly`, `MONDAY`, `09:00`, `12:00`.
+3. Option 8: referring professional `1`, insurance number `LAVE99010101`, any reason and priority, specialty `1`, referral type `Cardiology consult`.
+4. Option 6: book the new slot for the same patient and enter the referral ID.
+5. Option 11: export by `professional` `1` or by `referral type` `Cardiology consult`. The `.ics` file in `exports/` holds only the service name and times, and can be imported into Google Calendar, Apple Calendar or Outlook.
+6. Exit with `0` and start again: `Loaded from database: ...` shows the data was kept.
+
+Options 9 and 10 apply to an appointment scheduled for today: create availability for today's date with a later start time, book it, then register the arrival and conduct the consultation.
+
+---
 ## Phase II updates
 
 Phase II extends the appointment-tracking design with waitlists and resource requirements and adds a runnable Java console proof of concept (PoC).
@@ -19,9 +101,11 @@ Phase II extends the appointment-tracking design with waitlists and resource req
 | [System data model](./docs/UML_Data_Model/System_Data_Model.md) | SQLite tables, keys, and constraints for the persistent domain classes of the Iteration III class diagram. |
 | [Java PoC](./src/soen342/) and [sample data](./data/) | The console runs the five required operations in one in-memory workflow. It imports availability, creates recurring intervals, searches for free schedules, books a selected interval, and exports availability to CSV. Separate CSVs supply clinics, patients, and services. |
 
-The use-case model includes staff changes to waitlist priority. The corresponding SSD is still pending.
+The use-case model includes staff changes to waitlist priority. Its SSD was added in Iteration III: [13_Update_Waitlist_Priority_SSD.md](./docs/System_Sequence_diagram/13_Update_Waitlist_Priority_SSD.md).
 
 ## Run the Iteration II PoC
+
+This section describes the Iteration II walkthrough. For running the final system, including macOS and Linux, see [Iteration III: Run](#run).
 
 Run [the launcher](./run-poc.ps1) in PowerShell from the repository root with JDK 17 or newer on `PATH`. It compiles the Java sources and opens the console menu.
 
@@ -66,7 +150,9 @@ An interactive run starts empty and uses today's date. On the first import, acce
 
 Use option 7 with a new path to save a copy, or enter the path of your working CSV to replace it. The export includes a `Location ID` column for reimport with the matching clinic CSV. The demo service has no additional resource requirements. Services that require resources return the unavailable-resource outcome while reservation design is deferred.
 
-## Repository tree
+## Repository tree (Iteration II)
+
+Iteration III adds [db/schema.sql](./db/schema.sql), the jars in [lib/](./lib/), the persistence, referral, consultation and export classes in [src/soen342](./src/soen342/), and the checks in [tests/soen342](./tests/soen342/).
 
 The Phase II additions in `src/` and `data/` run the PoC. The documents in `docs/` describe the behaviors, system responses, and domain relationships that the Java code follows.
 
@@ -103,6 +189,7 @@ The Phase II additions in `src/` and `data/` run the PoC. The documents in `docs
 │           ├── Use_Case_Create_Referral.md
 │           └── Use_Case_Register_Patient_Arrival.md
 ├── run-poc.ps1                                      # Launches the console or runs the demo
+├── run.sh                                           # macOS/Linux launcher (Iteration III)
 ├── src/
 │   └── soen342/                                     # Java source for the Iteration II PoC
 │       ├── Main.java                                # Console entry point and menu
