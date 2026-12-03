@@ -24,6 +24,9 @@ public final class Main {
         final AppointmentService appointments;
         final HealthcareProfessionalSchedule availability;
         final BookingInterface booking;
+        final ReferralInterface referral;
+        final ConsultationInterface consultation;
+        final AppointmentExportInterface export;
 
         Session(Clock clock, DataSource dataSource) {
             patients = new PatientRepository(dataSource);
@@ -37,6 +40,15 @@ public final class Main {
             availability = new HealthcareProfessionalSchedule(clock, appointments, schedules);
             booking = new BookingInterface(
                     new AppointmentController(patients, availability, appointments, referrals));
+            referral = new ReferralInterface(new ReferralController(patients,
+                    new ReferralService(referrals, availability)));
+            consultation = new ConsultationInterface(new ConsultationController(
+                    new ConsultationService(new ConsultationRepository(dataSource), appointments, clock)));
+            var appointmentRepository = new AppointmentRepository(dataSource, patients, schedules, services,
+                    referrals);
+            export = new AppointmentExportInterface(new AppointmentExportController(
+                    new AppointmentExportService(appointmentRepository, new ICalendar4jGateway()),
+                    patients, availability, referrals, clock));
         }
     }
 
@@ -89,6 +101,10 @@ public final class Main {
                     5. Search availability
                     6. Book an appointment
                     7. Export availability to CSV
+                    8. Create a referral
+                    9. Register patient arrival
+                    10. Conduct consultation
+                    11. Export appointments to iCalendar (.ics)
                     0. Exit""");
             try {
                 switch (prompt("Choice")) {
@@ -103,10 +119,14 @@ public final class Main {
                     case "6" -> bookAppointment(requireSession());
                     case "7" -> output.println("Availability schedules exported: "
                             + requireSession().availability.exportAvailability(file("Output CSV")));
+                    case "8" -> createReferral(requireSession());
+                    case "9" -> registerArrival(requireSession());
+                    case "10" -> conductConsultation(requireSession());
+                    case "11" -> exportAppointments(requireSession());
                     case "0" -> {
                         return;
                     }
-                    default -> output.println("Choose a number from 0 to 7.");
+                    default -> output.println("Choose a number from 0 to 11.");
                 }
             } catch (EOFException exception) {
                 return;
@@ -274,9 +294,83 @@ public final class Main {
         }
         current.appointments.medicalServices().forEach(service ->
                 output.printf("%d | %s%n", service.serviceId(), service.name()));
-        Appointment confirmed = current.booking.requestAppointment(scheduleId, id("Service ID"));
+        int serviceId = id("Service ID");
+        Integer referralId = optionalId("Referral ID (blank if none)");
+        Appointment confirmed = current.booking.requestAppointment(scheduleId, serviceId, referralId);
         output.printf("%s | appointment %d | %s to %s%n",
                 confirmed.status(), confirmed.appointmentId(), confirmed.startTime(), confirmed.endTime());
+    }
+
+    private void createReferral(Session current) throws IOException {
+        current.referral.identifyProfessional(
+                current.availability.selectProfessional(id("Referring professional ID")));
+        var found = current.referral.searchPatient(prompt("Patient insurance number"));
+        for (Patient patient : found) {
+            output.printf("%d | %s %s%n", patient.patientId(), patient.firstName(), patient.lastName());
+        }
+        current.referral.selectPatient(id("Patient ID"));
+        String reason = prompt("Clinical reason");
+        String priority = prompt("Priority");
+        Integer specialtyId = optionalId("Requested specialty ID (blank if none)");
+        Integer professionalId = optionalId("Requested professional ID (blank if none)");
+        String type = prompt("Referral type (blank if none)");
+        Referral referral = current.referral.createReferral(reason, priority, specialtyId, professionalId, type);
+        output.println("Referral created: " + referral.referralId() + " | status " + referral.status());
+    }
+
+    private void registerArrival(Session current) throws IOException {
+        Appointment arrived = current.booking.registerArrival(id("Appointment ID"));
+        output.println("Patient arrival registered: appointment " + arrived.appointmentId());
+    }
+
+    private void conductConsultation(Session current) throws IOException {
+        int professionalId = id("Professional ID");
+        int appointmentId = id("Appointment ID");
+        String observations = prompt("Observations");
+        String diagnosis = prompt("Diagnosis");
+        String treatment = prompt("Treatment recommendations");
+        String followUp = prompt("Follow-up requirements");
+        String additionalNotes = prompt("Additional notes");
+        current.consultation.identifyProfessional(
+                current.availability.selectProfessional(professionalId).professionalId());
+        current.consultation.startConsultation(appointmentId);
+        current.consultation.recordClinicalInformation(observations, diagnosis, treatment, followUp);
+        var completed = current.consultation.endConsultation(additionalNotes);
+        output.println("Consultation completed: appointment " + completed.appointment().appointmentId());
+    }
+
+    private void exportAppointments(Session current) throws IOException {
+        String selection = prompt("Selection (professional/patient/referral type)").toLowerCase(Locale.ROOT);
+        String kind;
+        String value;
+        switch (selection) {
+            case "professional" -> {
+                kind = AppointmentExportCriteria.PROFESSIONAL;
+                showProfessionals(current.availability);
+                value = prompt("Professional ID");
+            }
+            case "patient" -> {
+                kind = AppointmentExportCriteria.PATIENT;
+                value = prompt("Patient ID");
+            }
+            case "referral type", "referral" -> {
+                kind = AppointmentExportCriteria.REFERRAL_TYPE;
+                value = prompt("Referral type");
+            }
+            default -> throw new IllegalArgumentException("Select professional, patient or referral type");
+        }
+        String start = prompt("Start date (YYYY-MM-DD, blank for today)");
+        LocalDate startDate = start.isEmpty() ? null : LocalDate.parse(start);
+        String folder = prompt("Output folder [exports]");
+        CalendarFile calendar = switch (kind) {
+            case AppointmentExportCriteria.PROFESSIONAL ->
+                    current.export.selectProfessional(Csv.id(value), startDate);
+            case AppointmentExportCriteria.PATIENT -> current.export.selectPatient(Csv.id(value), startDate);
+            default -> current.export.selectReferralType(value, startDate);
+        };
+        Path saved = current.export.downloadCalendar(Path.of(folder.isEmpty() ? "exports" : folder));
+        int events = calendar.content().split("BEGIN:VEVENT", -1).length - 1;
+        output.println("Calendar exported: " + saved + " (" + events + " events)");
     }
 
     private void showSchedules(HealthcareProfessionalSchedule availability, List<Schedule> schedules) {
@@ -314,6 +408,11 @@ public final class Main {
             throw new EOFException();
         }
         return line.strip();
+    }
+
+    private Integer optionalId(String label) throws IOException {
+        String answer = prompt(label);
+        return answer.isEmpty() ? null : Csv.id(answer);
     }
 
     private int id(String label) throws IOException {

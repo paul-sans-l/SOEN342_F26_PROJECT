@@ -38,6 +38,8 @@ public final class AppointmentRepository {
                      ORDER BY s.schedule_id LIMIT 1) AS location_id
             FROM appointment a JOIN appointment_request r ON r.request_id = a.request_id""";
 
+    private static final String ORDER_BY_START = " ORDER BY a.start_time, a.appointment_id";
+
     private static final class AppointmentMapper implements DataMapper<Appointment> {
         private final PatientRepository patients;
         private final MedicalServiceRepository services;
@@ -141,14 +143,39 @@ public final class AppointmentRepository {
         return query(" WHERE a.patient_id = ?", patientId);
     }
 
+    /**
+     * Non-cancelled appointments starting on or after the start date (00:00) for the selected professional,
+     * patient or referral type, ordered by start time.
+     */
+    public List<Appointment> findMatchingAppointments(AppointmentExportCriteria criteria) {
+        String from = DataSource.format(criteria.startDate().atStartOfDay());
+        String where = " WHERE a.status <> 'Cancelled' AND a.start_time >= ?";
+        switch (criteria.selectionType()) {
+            case AppointmentExportCriteria.PROFESSIONAL -> {
+                return queryOrdered(where + " AND a.professional_id = ?", ORDER_BY_START, from, criteria.selectionId());
+            }
+            case AppointmentExportCriteria.PATIENT -> {
+                return queryOrdered(where + " AND a.patient_id = ?", ORDER_BY_START, from, criteria.selectionId());
+            }
+            default -> {
+                return queryOrdered(where + " AND a.referral_id IN (SELECT referral_id FROM referral"
+                        + " WHERE referral_type = ?)", ORDER_BY_START, from, criteria.referralType());
+            }
+        }
+    }
+
     private List<Appointment> query(String where, Object... parameters) {
+        return queryOrdered(where, " ORDER BY a.appointment_id", parameters);
+    }
+
+    private List<Appointment> queryOrdered(String where, String orderBy, Object... parameters) {
         var professionalsById = new LinkedHashMap<Integer, HealthcareProfessional>();
         schedules.findAllProfessionals().forEach(p -> professionalsById.put(p.professionalId(), p));
         var locationsById = new LinkedHashMap<Integer, ClinicLocation>();
         schedules.findAllLocations().forEach(l -> locationsById.put(l.locationId(), l));
         var mapper = new AppointmentMapper(patients, services, referrals, professionalsById, locationsById);
         try (var connection = dataSource.getConnection()) {
-            return DataMapper.select(connection, SELECT + where + " ORDER BY a.appointment_id", mapper, parameters);
+            return DataMapper.select(connection, SELECT + where + orderBy, mapper, parameters);
         } catch (SQLException e) {
             throw DataSource.failure(e);
         }

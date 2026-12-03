@@ -100,6 +100,18 @@ public final class ReferralRepository {
         return query("");
     }
 
+    public boolean existsWithType(String referralType) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement("SELECT 1 FROM referral WHERE referral_type = ? LIMIT 1")) {
+            statement.setString(1, referralType);
+            try (var rows = statement.executeQuery()) {
+                return rows.next();
+            }
+        } catch (SQLException e) {
+            throw DataSource.failure(e);
+        }
+    }
+
     private List<Referral> query(String where, Object... parameters) {
         var professionalsById = new LinkedHashMap<Integer, HealthcareProfessional>();
         schedules.findAllProfessionals().forEach(p -> professionalsById.put(p.professionalId(), p));
