@@ -15,6 +15,7 @@ sequenceDiagram
         participant Criteria as criteria:AppointmentExportCriteria
         participant Service as exportService:AppointmentExportService
         participant Appt as a:Appointment
+        participant Svc as service:MedicalService
         participant Event as event:CalendarExportEvent
         participant File as file:CalendarFile
     end
@@ -38,7 +39,7 @@ sequenceDiagram
     UI->>+Controller: exportAppointments("Professional", professionalId, startDate)
  
     opt startDate is empty
-        Controller->>Controller: startDate = today (Clock)
+        Controller->>Controller: startDate = today
     end
  
     Controller->>Criteria: «create»(selectionType, selectionId, startDate)
@@ -55,17 +56,19 @@ sequenceDiagram
     else One or more appointments
         Service->>Service: toSafeCalendarEvents(appointments, "Professional")
         loop for each appointment a
-            Service->>+Appt: startTime(), endTime(), medicalService(), location()
-            Appt-->>-Service: times, service name, clinic location
-            Service->>Event: «create»(summary, startTime, endTime, location)
+            Service->>+Appt: startTime(), endTime(), medicalService()
+            Appt-->>-Service: times, MedicalService
+            Service->>+Svc: name()
+            Svc-->>-Service: service name
+            Service->>Event: «create»(summary, startTime, endTime)
         end
-        Note over Service,Event: Only summary, time and location are copied.<br/>No RAMQ number, insurance, diagnosis or clinical notes.<br/>Professional calendar: no patient name in the summary.
+        Note over Service,Event: Only the summary and the start and end times are copied.<br/>No RAMQ number, insurance, diagnosis or clinical notes.<br/>Professional calendar: no patient name in the summary.
  
         Service->>+Gateway: createCalendar(events)
         Note over Service,Gateway: The service only knows the ICalendarGateway interface.<br/>ICalendar4jGateway is the adapter that implements it.
         Gateway->>Lib: new Calendar() with PRODID, VERSION 2.0, CALSCALE
         loop for each event
-            Gateway->>Lib: new VEvent(start, end, summary) with UID and LOCATION
+            Gateway->>Lib: new VEvent(start, end, summary) with UID
         end
         Gateway->>Lib: CalendarOutputter.output(calendar)
         Lib-->>Gateway: iCalendar text
@@ -83,28 +86,34 @@ sequenceDiagram
     deactivate UI
 ```
  
-The actor
+### Actor
  
 * Administrative Staff: the person who uses the system. Only staff can export appointments.
-Presentation layer: what the user sees
+
+### Presentation layer: what the user sees
  
-* `console:Main`: the text menu from your Iteration II code. It shows questions, reads the user's answers, and prints results.
+* `console:Main`: the console menu that starts the export. It shows questions, reads the user's answers, and prints results.
 * `exportUI:AppointmentExportInterface`: the boundary class for exporting. It receives the user's choice, sends it to the controller, and saves the final file to disk.
-Domain layer: the business logic
+
+### Domain layer: the business logic
  
 * `exportController:AppointmentExportController`: the controller. It is the first domain object to receive the request. It prepares the request and gives the work to the service. It does not do the work itself.
 * `criteria:AppointmentExportCriteria`: a small value object that holds the search filters: the selection type (professional, patient, or referral type), the ID, and the start date.
 * `exportService:AppointmentExportService`: the expert class. It does the real work: it finds the appointments, removes private data, and asks for the calendar file.
-* `a:Appointment`: one booked appointment. It is the same `Appointment` record as in your Iteration II code.
-* `event:CalendarExportEvent`: a safe copy of one appointment. It holds only a summary, the start time, the end time, and the location. It never holds private data.
+* `a:Appointment`: one booked appointment. Its start time, end time, and medical service are read for the export.
+* `service:MedicalService`: the medical service of the appointment. Only its name is used in the event summary.
+* `event:CalendarExportEvent`: a safe copy of one appointment. It holds only a summary, the start time, and the end time. It never holds private data.
 * `file:CalendarFile`: the finished result. It holds the file name, the file type (`text/calendar`), and the `.ics` content.
-Persistence layer: storage
+
+### Persistence layer: storage
  
 * `appointmentRepository:AppointmentRepository`: reads appointments from the SQLite database. It hides the SQL code from the rest of the system. It uses `DataMapper` and `DataSource` internally, but the diagram leaves them out to keep it short.
-Gateway
+
+### Gateway
  
-* `gateway:ICalendar4jGateway`: the adapter that implements the `ICalendarGateway` interface. It is the only class that knows the iCal4j library. The service knows only the interface. You could therefore replace iCal4j with another library and change only this class.
-External library
+* `gateway:ICalendar4jGateway`: the adapter that implements the `ICalendarGateway` interface. It is the only class that knows the iCal4j library. The service knows only the interface. iCal4j can therefore be replaced by another library by changing only this class.
+
+### External library
  
-* `iCal4j`: the Java library that builds the calendar and writes it in the iCalendar format. You did not write this code; it comes from outside the project.
+* `iCal4j`: the Java library that builds the calendar and writes it in the iCalendar format. It is a third-party library, not part of the project code.
  
