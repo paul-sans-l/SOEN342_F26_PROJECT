@@ -256,21 +256,21 @@ class ReferralInterface {
     <<Boundary>>
     +searchPatient(insuranceNumber)
     +selectPatient(patientId)
-    +createReferral(clinicalReason, priority, specialtyId)
+    +createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId)
 }
 
 class ReferralController {
     <<Controller>>
     +searchPatient(insuranceNumber)
     +selectPatient(patientId)
-    +createReferral(clinicalReason, priority, specialtyId, professional)
-    -validateReferralInformation(clinicalReason, priority)
+    +createReferral(clinicalReason, priority, specialtyId, requestedProfessionalId, professional)
+    -validateReferralInformation(clinicalReason, priority, specialtyId, requestedProfessionalId)
 }
 
 class ReferralService {
     <<Expert>>
-    +createReferral(patient, professional, specialtyId, clinicalReason, priority)
-    +validateReferralInformation(clinicalReason, priority)
+    +createReferral(patient, professional, specialtyId, requestedProfessionalId, clinicalReason, priority)
+    +validateReferralInformation(clinicalReason, priority, specialtyId, requestedProfessionalId)
 }
 
 class AppointmentExportInterface {
