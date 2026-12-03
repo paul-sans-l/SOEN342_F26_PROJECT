@@ -22,7 +22,7 @@ The Healthcare Professional requests to create a referral.
 
 ## Success Guarantee
 
-A referral is created and associated with the patient and referring Healthcare Professional.
+A referral is created and associated with the patient and referring Healthcare Professional.    
 
 ## Minimal Guarantee
 

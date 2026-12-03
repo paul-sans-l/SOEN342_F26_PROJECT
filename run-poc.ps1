@@ -28,16 +28,22 @@ if ($Demo) {
     $sources += Join-Path $PSScriptRoot 'tests/soen342/PocDemo.java'
     $entryPoint = 'soen342.PocDemo'
 }
+$libDirectory = Join-Path $PSScriptRoot 'lib'
+$jars = @()
+if (Test-Path -LiteralPath $libDirectory -PathType Container) {
+    $jars = (Get-ChildItem -LiteralPath $libDirectory -Filter '*.jar' -File).FullName
+}
 $tempRoot = (Get-Item -LiteralPath ([System.IO.Path]::GetTempPath())).FullName.TrimEnd('\', '/')
 $classes = Join-Path $tempRoot ('soen342-poc-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $classes | Out-Null
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    & $compiler.Source --release 17 -encoding UTF-8 -d $classes @sources
+    $classpath = (@($classes) + $jars) -join [System.IO.Path]::PathSeparator
+    & $compiler.Source --release 17 -encoding UTF-8 -cp $classpath -d $classes @sources
     $code = $LASTEXITCODE
     if ($code -eq 0) {
-        & $runtime -cp $classes $entryPoint @pocArguments
+        & $runtime -cp $classpath $entryPoint @pocArguments
         $code = $LASTEXITCODE
     }
 } finally {
