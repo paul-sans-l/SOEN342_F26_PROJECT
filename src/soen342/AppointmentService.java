@@ -3,6 +3,7 @@ package soen342;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -15,6 +16,8 @@ public final class AppointmentService {
             List.of("Service ID", "Name", "Description", "Requires Resources");
 
     private static final String CANCELLED = "Cancelled";
+    static final String ARRIVED = "Arrived";
+    static final String COMPLETED = "Completed";
 
     private final Clock clock;
     private final AppointmentRepository appointmentRepository;
@@ -57,6 +60,53 @@ public final class AppointmentService {
 
     public List<Appointment> allAppointments() {
         return List.copyOf(appointments);
+    }
+
+    /** The appointment with this id, or null. */
+    public Appointment findAppointment(int appointmentId) {
+        return appointments.stream().filter(a -> a.appointmentId() == appointmentId).findFirst().orElse(null);
+    }
+
+    /** Replaces the appointment with a copy carrying the new status and stores it. */
+    public Appointment updateStatus(int appointmentId, String status) {
+        Appointment current = findAppointment(appointmentId);
+        if (current == null) {
+            throw new IllegalArgumentException("appointment not found");
+        }
+        var updated = new Appointment(current.appointmentId(), current.startTime(), current.endTime(), status,
+                current.patient(), current.professional(), current.location(), current.medicalService(),
+                current.request(), current.referral());
+        appointmentRepository.save(updated);
+        appointments.replaceAll(a -> a.appointmentId() == appointmentId ? updated : a);
+        return updated;
+    }
+
+    public Appointment registerArrival(int appointmentId) {
+        return registerArrival(appointmentId, null);
+    }
+
+    /** Contract: the appointment is today and "Confirmed" or "Rescheduled"; it becomes "Arrived". */
+    public Appointment registerArrival(int appointmentId, Integer patientId) {
+        Appointment appointment = findAppointment(appointmentId);
+        if (appointment == null) {
+            throw new IllegalArgumentException("appointment not found");
+        }
+        if (patientId != null && appointment.patient().patientId() != patientId) {
+            throw new IllegalArgumentException("appointment does not match this patient");
+        }
+        if (!appointment.startTime().toLocalDate().equals(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("no appointment scheduled today");
+        }
+        if (CANCELLED.equals(appointment.status())) {
+            throw new IllegalArgumentException("appointment is cancelled");
+        }
+        if (ARRIVED.equals(appointment.status())) {
+            throw new IllegalArgumentException("arrival already registered");
+        }
+        if (!"Confirmed".equals(appointment.status()) && !"Rescheduled".equals(appointment.status())) {
+            throw new IllegalArgumentException("appointment cannot be marked as arrived");
+        }
+        return updateStatus(appointmentId, ARRIVED);
     }
 
     public List<Appointment> appointmentsForPatient(int patientId) {

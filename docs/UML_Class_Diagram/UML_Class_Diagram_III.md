@@ -10,8 +10,8 @@ connections.
 
 Administrative staff can export appointments matching one professional, one patient, or a referral
 type. The optional start date defaults to the current date; cancelled and earlier appointments are
-excluded. `AppointmentExportService` maps appointments to events containing only summary, time, and
-location, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
+excluded. `AppointmentExportService` maps appointments to events containing only a summary (the medical service name) and the
+start and end times, omitting patient names for professional calendars and excluding RAMQ numbers, insurance
 details, diagnoses, and other confidential medical information. `ICalendarGateway` isolates the
 domain from iCal4j; its adapter handles library-specific calendar creation and serialization. It is the Gateway in the Gateway pattern.
 
@@ -186,7 +186,7 @@ class AppointmentRepository {
     +save(appointment)
     +findById(appointmentId)
     +findByPatient(patientId)
-    +findMatchingAppointments(criteria, startDate)
+    +findMatchingAppointments(criteria)
 }
 
 class ScheduleRepository {
@@ -317,12 +317,12 @@ class AppointmentExportInterface {
     +selectProfessional(professionalId, startDate)
     +selectPatient(patientId, startDate)
     +selectReferralType(referralType, startDate)
-    +downloadCalendar()
+    +downloadCalendar(directory)
 }
 
 class AppointmentExportController {
     <<Controller>>
-    +exportAppointments(criteria)
+    +exportAppointments(selectionType, selection, startDate)
 }
 
 class AppointmentExportCriteria {
@@ -344,14 +344,13 @@ class CalendarExportEvent {
     String summary
     DateTime startTime
     DateTime endTime
-    String location
 }
 
 class CalendarFile {
     <<Value Object>>
     String fileName
     String contentType
-    Bytes content
+    String content
 }
 
 class ICalendarGateway {

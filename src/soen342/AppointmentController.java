@@ -38,4 +38,8 @@ public final class AppointmentController {
         }
         return appointments.createAppointment(patient, schedule, professional, serviceId, referral);
     }
+
+    public Appointment registerArrival(int appointmentId) {
+        return appointments.registerArrival(appointmentId);
+    }
 }

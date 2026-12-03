@@ -15,9 +15,17 @@ public final class BookingInterface {
     }
 
     public Appointment requestAppointment(int scheduleId, int serviceId) {
+        return requestAppointment(scheduleId, serviceId, null);
+    }
+
+    public Appointment requestAppointment(int scheduleId, int serviceId, Integer referralId) {
         if (identifiedPatientId == null) {
             throw new IllegalArgumentException("Identify the patient before booking");
         }
-        return controller.requestAppointment(identifiedPatientId, scheduleId, serviceId);
+        return controller.requestAppointment(identifiedPatientId, scheduleId, serviceId, referralId);
+    }
+
+    public Appointment registerArrival(int appointmentId) {
+        return controller.registerArrival(appointmentId);
     }
 }
