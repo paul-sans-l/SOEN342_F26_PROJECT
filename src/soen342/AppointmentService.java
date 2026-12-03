@@ -14,15 +14,19 @@ public final class AppointmentService {
     private static final List<String> SERVICE_HEADER =
             List.of("Service ID", "Name", "Description", "Requires Resources");
 
+    private static final String CANCELLED = "Cancelled";
+
     private final Clock clock;
     private final AppointmentRepository appointmentRepository;
     private final MedicalServiceRepository serviceRepository;
+    private final ResourceService resourceService;
     private final List<Appointment> appointments = new ArrayList<>();
     private Map<Integer, MedicalService> services = new LinkedHashMap<>();
 
     public AppointmentService(Clock clock, AppointmentRepository appointmentRepository,
-                              MedicalServiceRepository serviceRepository) {
+                              MedicalServiceRepository serviceRepository, ResourceService resourceService) {
         this.clock = clock;
+        this.resourceService = resourceService;
         this.appointmentRepository = appointmentRepository;
         this.serviceRepository = serviceRepository;
         serviceRepository.findAll().forEach(service -> services.put(service.serviceId(), service));
@@ -64,12 +68,18 @@ public final class AppointmentService {
 
     public boolean isAvailable(Schedule schedule) {
         return appointments.stream().noneMatch(appointment ->
-                appointment.professional().professionalId() == schedule.professionalId()
+                !CANCELLED.equals(appointment.status())
+                        && appointment.professional().professionalId() == schedule.professionalId()
                         && schedule.overlaps(appointment.startTime(), appointment.endTime()));
     }
 
     public Appointment createAppointment(Patient patient, Schedule schedule,
                                          HealthcareProfessional professional, int serviceId) {
+        return createAppointment(patient, schedule, professional, serviceId, null);
+    }
+
+    public Appointment createAppointment(Patient patient, Schedule schedule,
+                                         HealthcareProfessional professional, int serviceId, Referral referral) {
         if (schedule.startTime().isBefore(LocalDateTime.now(clock)) || !isAvailable(schedule)) {
             throw new IllegalArgumentException("date not available");
         }
@@ -77,16 +87,41 @@ public final class AppointmentService {
         if (service == null) {
             throw new IllegalArgumentException("medical service not found");
         }
-        if (service.requiresResources()) {
-            throw new IllegalArgumentException("required resource unavailable");
-        }
 
         int nextId = appointments.stream().mapToInt(Appointment::appointmentId).max().orElse(0) + 1;
         var request = new AppointmentRequest(nextId, LocalDateTime.now(clock), "Approved", patient);
         var appointment = new Appointment(nextId, schedule.startTime(), schedule.endTime(), "Confirmed",
-                patient, professional, schedule.location(), service, request);
+                patient, professional, schedule.location(), service, request, referral);
+        validateAppointment(appointment, schedule);
+        List<Resource> required = resourceService.checkRequiredResources(
+                serviceId, appointment.startTime(), appointment.endTime());
+        if (service.requiresResources() && required.isEmpty()) {
+            throw new IllegalArgumentException("required resource unavailable");
+        }
         appointmentRepository.save(appointment);
+        resourceService.allocate(appointment.appointmentId(), required);
         appointments.add(appointment);
         return appointment;
+    }
+
+    /**
+     * Rule 4: a booked appointment lies within the availability period of the professional's schedule.
+     * Rule 5: a professional is never double booked (cancelled appointments do not count).
+     */
+    public void validateAppointment(Appointment candidate, Schedule schedule) {
+        if (schedule.professionalId() != candidate.professional().professionalId()
+                || candidate.startTime().isBefore(schedule.startTime())
+                || candidate.endTime().isAfter(schedule.endTime())) {
+            throw new IllegalArgumentException("appointment is outside the professional's availability");
+        }
+        boolean doubleBooked = appointments.stream().anyMatch(existing ->
+                existing.professional().professionalId() == candidate.professional().professionalId()
+                        && !CANCELLED.equals(existing.status())
+                        && existing.appointmentId() != candidate.appointmentId()
+                        && existing.startTime().isBefore(candidate.endTime())
+                        && candidate.startTime().isBefore(existing.endTime()));
+        if (doubleBooked) {
+            throw new IllegalArgumentException("the professional is already booked at that time");
+        }
     }
 }

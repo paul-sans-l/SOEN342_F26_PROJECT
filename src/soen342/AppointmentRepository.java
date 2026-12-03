@@ -3,6 +3,7 @@ package soen342;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,15 +21,16 @@ public final class AppointmentRepository {
     private static final String UPSERT_APPOINTMENT = """
             INSERT INTO appointment (appointment_id, request_id, offer_id, referral_id, patient_id,
                 professional_id, service_id, start_time, end_time, status)
-            VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(appointment_id) DO UPDATE SET request_id = excluded.request_id,
+                referral_id = excluded.referral_id,
                 patient_id = excluded.patient_id, professional_id = excluded.professional_id,
                 service_id = excluded.service_id, start_time = excluded.start_time,
                 end_time = excluded.end_time, status = excluded.status""";
     // The appointment table has no location column: take it from the professional's schedule row
     // whose interval contains the appointment.
     private static final String SELECT = """
-            SELECT a.appointment_id, a.request_id, a.patient_id, a.professional_id, a.service_id,
+            SELECT a.appointment_id, a.request_id, a.referral_id, a.patient_id, a.professional_id, a.service_id,
                    a.start_time, a.end_time, a.status, r.requested_at, r.status AS request_status,
                    (SELECT s.location_id FROM schedule s
                      WHERE s.professional_id = a.professional_id
@@ -39,14 +41,16 @@ public final class AppointmentRepository {
     private static final class AppointmentMapper implements DataMapper<Appointment> {
         private final PatientRepository patients;
         private final MedicalServiceRepository services;
+        private final ReferralRepository referrals;
         private final Map<Integer, HealthcareProfessional> professionals;
         private final Map<Integer, ClinicLocation> locations;
 
         AppointmentMapper(PatientRepository patients, MedicalServiceRepository services,
-                          Map<Integer, HealthcareProfessional> professionals,
+                          ReferralRepository referrals, Map<Integer, HealthcareProfessional> professionals,
                           Map<Integer, ClinicLocation> locations) {
             this.patients = patients;
             this.services = services;
+            this.referrals = referrals;
             this.professionals = professionals;
             this.locations = locations;
         }
@@ -64,21 +68,28 @@ public final class AppointmentRepository {
             var request = new AppointmentRequest(record.getInt("request_id"),
                     DataSource.parseDateTime(record.getString("requested_at")),
                     record.getString("request_status"), patient);
+            int referralId = record.getInt("referral_id");
+            Referral referral = record.wasNull() ? null : referrals.findById(referralId);
             return new Appointment(id, DataSource.parseDateTime(record.getString("start_time")),
                     DataSource.parseDateTime(record.getString("end_time")), record.getString("status"),
-                    patient, professional, location, service, request);
+                    patient, professional, location, service, request, referral);
         }
 
         @Override
         public void toDataRecord(Appointment appointment, PreparedStatement statement) throws SQLException {
             statement.setInt(1, appointment.appointmentId());
             statement.setInt(2, appointment.request().requestId());
-            statement.setInt(3, appointment.patient().patientId());
-            statement.setInt(4, appointment.professional().professionalId());
-            statement.setInt(5, appointment.medicalService().serviceId());
-            statement.setString(6, DataSource.format(appointment.startTime()));
-            statement.setString(7, DataSource.format(appointment.endTime()));
-            statement.setString(8, appointment.status());
+            if (appointment.referral() == null) {
+                statement.setNull(3, Types.INTEGER);
+            } else {
+                statement.setInt(3, appointment.referral().referralId());
+            }
+            statement.setInt(4, appointment.patient().patientId());
+            statement.setInt(5, appointment.professional().professionalId());
+            statement.setInt(6, appointment.medicalService().serviceId());
+            statement.setString(7, DataSource.format(appointment.startTime()));
+            statement.setString(8, DataSource.format(appointment.endTime()));
+            statement.setString(9, appointment.status());
         }
     }
 
@@ -86,9 +97,12 @@ public final class AppointmentRepository {
     private final PatientRepository patients;
     private final ScheduleRepository schedules;
     private final MedicalServiceRepository services;
+    private final ReferralRepository referrals;
 
     public AppointmentRepository(DataSource dataSource, PatientRepository patients,
-                                 ScheduleRepository schedules, MedicalServiceRepository services) {
+                                 ScheduleRepository schedules, MedicalServiceRepository services,
+                                 ReferralRepository referrals) {
+        this.referrals = referrals;
         this.dataSource = dataSource;
         this.patients = patients;
         this.schedules = schedules;
@@ -98,7 +112,7 @@ public final class AppointmentRepository {
     /** Stores the request, then the appointment that references it, in one transaction. */
     public void save(Appointment appointment) {
         dataSource.inTransaction(connection -> {
-            var mapper = new AppointmentMapper(patients, services, Map.of(), Map.of());
+            var mapper = new AppointmentMapper(patients, services, referrals, Map.of(), Map.of());
             try (var statement = connection.prepareStatement(UPSERT_REQUEST)) {
                 var request = appointment.request();
                 statement.setInt(1, request.requestId());
@@ -132,7 +146,7 @@ public final class AppointmentRepository {
         schedules.findAllProfessionals().forEach(p -> professionalsById.put(p.professionalId(), p));
         var locationsById = new LinkedHashMap<Integer, ClinicLocation>();
         schedules.findAllLocations().forEach(l -> locationsById.put(l.locationId(), l));
-        var mapper = new AppointmentMapper(patients, services, professionalsById, locationsById);
+        var mapper = new AppointmentMapper(patients, services, referrals, professionalsById, locationsById);
         try (var connection = dataSource.getConnection()) {
             return DataMapper.select(connection, SELECT + where + " ORDER BY a.appointment_id", mapper, parameters);
         } catch (SQLException e) {

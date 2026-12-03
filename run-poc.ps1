@@ -7,7 +7,10 @@ param(
     [switch]$Demo,
 
     [Parameter(Mandatory, ParameterSetName = 'Check')]
-    [switch]$Check
+    [switch]$Check,
+
+    [Parameter(Mandatory, ParameterSetName = 'Rules')]
+    [switch]$Rules
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +37,10 @@ if ($Demo) {
 if ($Check) {
     $sources += Join-Path $PSScriptRoot 'tests/soen342/PersistenceCheck.java'
     $entryPoint = 'soen342.PersistenceCheck'
+}
+if ($Rules) {
+    $sources += Join-Path $PSScriptRoot 'tests/soen342/BusinessRulesCheck.java'
+    $entryPoint = 'soen342.BusinessRulesCheck'
 }
 $libDirectory = Join-Path $PSScriptRoot 'lib'
 $jars = @()
