@@ -4,8 +4,8 @@ The diagram combines the domain model and the design classes in one view. Domain
 presentation-to-service dependencies, and service responsibilities are shown together.
 
 Consultation follow-ups use an approved `AppointmentRequest` linked to a confirmed `Appointment`.
-`ResourceAllocation` links each allocated `Resource` to an `Appointment` so that resource bookings can be checked for overlap. The persistence layer uses repositories
-for storage access, a data mapper for object-relational mapping, and a data source to provide database
+`ResourceAllocation` links each allocated `Resource` to an `Appointment` so that resource bookings can be checked for overlap. The persistence layer uses repositories (`PatientRepository`, `AppointmentRepository`, `ScheduleRepository`,
+`MedicalServiceRepository`, `ReferralRepository`, `ResourceRepository`) for storage access, a data mapper for object-relational mapping, and a data source to provide database
 connections.
 
 Administrative staff can export appointments matching one professional, one patient, or a referral
@@ -169,7 +169,7 @@ class BookingInterface {
 
 class AppointmentController {
     <<Controller>>
-    +requestAppointment(patientId, startTime, endTime)
+    +requestAppointment(patientId, scheduleId, serviceId, referralId)
     +cancelAppointment()
     +registerArrival(appointmentId)
 }
@@ -184,7 +184,42 @@ class AppointmentRepository {
     <<Repository>>
     +save(appointment)
     +findById(appointmentId)
+    +findByPatient(patientId)
     +findMatchingAppointments(criteria, startDate)
+}
+
+class ScheduleRepository {
+    <<Repository>>
+    +saveLocations(locations)
+    +saveAvailability(specialties, professionals, schedules)
+    +saveSchedules(schedules)
+    +findAllLocations()
+    +findAllSpecialties()
+    +findAllProfessionals()
+    +findAllSchedules()
+}
+
+class MedicalServiceRepository {
+    <<Repository>>
+    +saveAll(services)
+    +findAll()
+    +findById(serviceId)
+}
+
+class ReferralRepository {
+    <<Repository>>
+    +save(referral)
+    +findById(referralId)
+    +findAll()
+}
+
+class ResourceRepository {
+    <<Repository>>
+    +saveResource(resource)
+    +saveRequirement(serviceId, resourceId, quantity)
+    +findRequiredResources(serviceId)
+    +saveAllocations(appointmentId, resources, allocatedAt)
+    +isBooked(resourceId, startTime, endTime)
 }
 
 class DataMapper {
@@ -201,7 +236,7 @@ class DataSource {
 class AppointmentService {
     <<Expert>>
     +createAppointment()
-    +validateAppointment()
+    +validateAppointment(appointment, schedule)
     +cancelAppointment()
 }
 
@@ -211,11 +246,14 @@ class HealthcareProfessionalSchedule {
     +retrieveAvailableSlots()
     +makeAvailability()
     +selectProfessional()
+    +findSpecialty(specialtyId)
+    +findProfessional(professionalId)
 }
 
 class ResourceService {
     <<Expert>>
-    +checkRequiredResources(startTime, endTime)
+    +checkRequiredResources(serviceId, startTime, endTime)
+    +allocate(appointmentId, resources)
 }
 
 class WaitingListService {
@@ -382,6 +420,7 @@ AppointmentController ..> AppointmentService : uses
 AppointmentController ..> HealthcareProfessionalSchedule : uses
 AppointmentController ..> ResourceService : uses
 AppointmentController ..> WaitingListService : uses
+AppointmentController ..> ReferralRepository : looks up referrals
 
 PatientRepository ..> Patient : manages
 PatientRepository ..> DataMapper : maps stored patient data
@@ -390,15 +429,18 @@ PatientRepository ..> DataSource : accesses storage
 AppointmentService ..> Appointment : manages
 AppointmentService ..> AppointmentRequest : manages
 AppointmentService ..> AppointmentRepository : persists and retrieves
+AppointmentService ..> MedicalServiceRepository : loads services
 
 HealthcareProfessionalSchedule ..> HealthcareProfessional : accesses
 HealthcareProfessionalSchedule ..> Schedule : manages
 HealthcareProfessionalSchedule ..> Specialty : accesses
 HealthcareProfessionalSchedule ..> ClinicLocation : accesses
+HealthcareProfessionalSchedule ..> ScheduleRepository : persists and retrieves
 
 ResourceService ..> Resource : checks availability
 ResourceService ..> MedicalService : checks requirements
 ResourceService ..> ResourceAllocation : allocates and checks
+ResourceService ..> ResourceRepository : persists and retrieves
 
 WaitingListService ..> WaitlistEntry : manages
 WaitingListService ..> AppointmentOffer : manages
@@ -409,6 +451,14 @@ AppointmentRepository ..> DataMapper : maps appointments
 AppointmentRepository ..> DataSource : accesses storage
 AppointmentRepository ..> Appointment : persists and retrieves
 DataMapper ..> DataSource : reads and writes records
+ScheduleRepository ..> DataMapper : maps schedules
+ScheduleRepository ..> DataSource : accesses storage
+MedicalServiceRepository ..> DataMapper : maps services
+MedicalServiceRepository ..> DataSource : accesses storage
+ReferralRepository ..> DataMapper : maps referrals
+ReferralRepository ..> DataSource : accesses storage
+ResourceRepository ..> DataMapper : maps resources
+ResourceRepository ..> DataSource : accesses storage
 
 ConsultationInterface --> ConsultationController : submits requests
 ConsultationController ..> ConsultationService : uses
@@ -425,6 +475,8 @@ ReferralService ..> Referral : manages
 ReferralService ..> Patient : accesses
 ReferralService ..> HealthcareProfessional : accesses
 ReferralService ..> Specialty : accesses
+ReferralService ..> ReferralRepository : persists and retrieves
+ReferralService ..> HealthcareProfessionalSchedule : identifies specialty and professional
 
 AppointmentExportInterface --> AppointmentExportController : submits export criteria
 AppointmentExportController ..> AppointmentExportService : uses
