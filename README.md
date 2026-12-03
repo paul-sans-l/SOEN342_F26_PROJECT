@@ -38,6 +38,7 @@ Iteration III makes the system fully functional: SQLite persistence, the busines
     echo 'export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
     ```
   - Windows: install a JDK (for example Eclipse Temurin) and make sure `javac` is on `PATH`.
+  - `run.sh` also finds a JDK that is installed but not on `PATH` (from `JAVA_HOME`, Homebrew, or `/usr/libexec/java_home`).
 - The jars in [lib/](./lib/), already in the repository: `sqlite-jdbc` (SQLite driver), and `ical4j` with its dependencies `slf4j-api`, `commons-codec`, `commons-lang3` and `threeten-extra`. The launchers add every jar in `lib/` to the classpath.
 
 ### Run
@@ -72,6 +73,8 @@ Each command compiles the code and runs one check against a temporary database, 
 | `.\run-poc.ps1 -Rules` | `./run.sh --rules` | The six OCL business rules and the referral rules. |
 | `.\run-poc.ps1 -Export` | `./run.sh --export` | Selection, start date, cancelled exclusion, confidentiality, and a valid `.ics` file parsed by iCal4j. |
 | `.\run-poc.ps1 -Consultation` | `./run.sh --consultation` | Arrival, consultation, additional notes and `Completed` status, and that no payment or prescription code exists. |
+| `.\run-poc.ps1 -Verify` | `./run.sh --verify` | Requirement-by-requirement check of the Iteration III guideline (persistency, OCL rules, iCal export, out-of-scope systems, deliverables) with a traceability table. |
+| `.\run-poc.ps1 -All` | `./run.sh --all` | Runs the demo and all five checks above, each in its own process, then prints one PASS/FAIL line per program and an overall result. |
 
 ### Try it by hand
 
