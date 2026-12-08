@@ -1670,7 +1670,7 @@ public final class IterationIIIVerification {
 
     private static void deliverables() {
         List<String> files = List.of("docs/Use_Case_Model/Use_Case_Model.md",
-                "docs/UML_Class_Diagram/UML_Class_Diagram_III.md", "docs/UML_Data_Model/System_Data_Model.md",
+                "docs/UML_Class_Diagram/UML_Class_Diagram_Final.md", "docs/UML_Data_Model/System_Data_Model.md",
                 "docs/System_Sequence_diagram/11_Calendar_Export_System_Diagram.md",
                 "docs/OCL_expression/OCL_expression.md", "README.md");
         for (String file : files) {
@@ -1682,14 +1682,14 @@ public final class IterationIIIVerification {
         }
         check("D2", "class diagram III mentions ICalendarGateway, ICalendar4jGateway, AppointmentExportService, DataSource and DataMapper",
                 () -> {
-                    String diagram = read("docs", "UML_Class_Diagram", "UML_Class_Diagram_III.md");
+                    String diagram = read("docs", "UML_Class_Diagram", "UML_Class_Diagram_Final.md");
                     for (String name : List.of("ICalendarGateway", "ICalendar4jGateway", "AppointmentExportService",
                             "DataSource", "DataMapper")) {
                         require(diagram.contains(name), "missing " + name);
                     }
                 });
         check("D2", "class diagram III mentions every *Repository class that exists in src", () -> {
-            String diagram = read("docs", "UML_Class_Diagram", "UML_Class_Diagram_III.md");
+            String diagram = read("docs", "UML_Class_Diagram", "UML_Class_Diagram_Final.md");
             var repositories = readSources().keySet().stream().filter(n -> n.endsWith("Repository.java"))
                     .map(n -> n.replace(".java", "")).toList();
             require(repositories.size() >= 6, "found " + repositories);
@@ -1697,7 +1697,7 @@ public final class IterationIIIVerification {
             require(missing.isEmpty(), "missing " + missing);
         });
         check("D2", "class diagram III mentions the export classes (criteria, event, file, controller, interface)", () -> {
-            String diagram = read("docs", "UML_Class_Diagram", "UML_Class_Diagram_III.md");
+            String diagram = read("docs", "UML_Class_Diagram", "UML_Class_Diagram_Final.md");
             for (String name : List.of("AppointmentExportCriteria", "CalendarExportEvent", "CalendarFile",
                     "AppointmentExportController", "AppointmentExportInterface")) {
                 require(diagram.contains(name), "missing " + name);

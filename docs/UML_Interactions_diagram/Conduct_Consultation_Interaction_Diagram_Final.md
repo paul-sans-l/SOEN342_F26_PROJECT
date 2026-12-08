@@ -7,7 +7,7 @@ This version extends the [Iteration II version](./Conduct_Consultation_Interacti
 - Prescription and Medication participants and messages removed. Required by the Iteration III guidelines (External Systems) ("the Board of Directors decided to exclude payments and prescription tracking from this implementation ... the users are advised to use “additional notes” ... when closing and finalizing the appointment").
 - Additional notes are stored on the clinical record at `endConsultation(additionalNotes)`. Required by the Iteration III guidelines (External Systems) ("the Board of Directors decided to exclude payments and prescription tracking from this implementation ... the users are advised to use “additional notes” ... when closing and finalizing the appointment").
 
-This design-level sequence diagram realizes the **Conduct Consultation** system operations defined by the [Conduct Consultation SSD](../System_Sequence_diagram/2_Conduct_Consultation_SSD_III.md) and the [operation contracts](../System_operations_contracts/Contracts_System_Operations_III.md). `ConsultationInterface` is the boundary object and `ConsultationController` coordinates the interaction. All remaining participants are concepts from the UML domain model.
+This design-level sequence diagram realizes the **Conduct Consultation** system operations defined by the [Conduct Consultation SSD](../System_Sequence_diagram/2_Conduct_Consultation_SSD_Final.md) and the [operation contracts](../System_operations_contracts/Contracts_System_Operations_Final.md). `ConsultationInterface` is the boundary object and `ConsultationController` coordinates the interaction. All remaining participants are concepts from the UML domain model.
 
 ```mermaid
 sequenceDiagram

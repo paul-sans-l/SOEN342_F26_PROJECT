@@ -5,21 +5,27 @@ Luca Nasrallah - 40316548 - Section H HB
 Juan Carlos Bastidas - 40228022 - Section H HC
 
 ---
-## Iteration III: deployment and OCL
+## Final Version
 
-Iteration III makes the system fully functional: SQLite persistence, the business rules specified in OCL, and export of booked appointments to iCalendar (`.ics`) files through the Gateway pattern.
+This is the final version of the Appointment Tracking System. It is fully functional: SQLite persistence, the business rules specified in OCL, and export of booked appointments to iCalendar (`.ics`) files through the Gateway pattern. To see it working, follow the [demo walkthrough](./DEMO.md), which uses the system live and then runs the automated tests for each layer.
 
-### Deliverables
+### Deliverables (final versions)
 
-| Deliverable required by the guidelines | Where it is |
+**Naming rule:** when an artifact went through several versions, its final version ends in `_Final`. The other files of that artifact (no suffix, `_I`, `_II`) are earlier versions, kept so the progress across iterations can be followed. A file without `_Final` is final when it is the only version of its artifact. Every link in this table points to a final version.
+
+| Deliverable | Final version |
 | --- | --- |
-| Updated use-case diagram | [Use_Case_Model.md](./docs/Use_Case_Model/Use_Case_Model.md) |
-| Updated UML class diagram | [UML_Class_Diagram_III.md](./docs/UML_Class_Diagram/UML_Class_Diagram_III.md) ([PNG](./docs/UML_Class_Diagram/UML_Class_Diagram_III.png)) |
+| Demo video | [demo/SOEN_342_DEMO.mp4](./demo/SOEN_342_DEMO.mp4). It follows the [demo walkthrough](./DEMO.md). |
+| Use-case model | [Use_Case_Model.md](./docs/Use_Case_Model/Use_Case_Model.md), with the fully dressed [critical use cases](./docs/Use_Case_Model/Critical_Use_Case/) |
+| Domain model | [UML_Domain_model.md](./docs/UML_Domain_Model/UML_Domain_model.md) ([PNG](./docs/UML_Domain_Model/UML_Domain_Model_Final.png)) |
+| UML class diagram | [UML_Class_Diagram_Final.md](./docs/UML_Class_Diagram/UML_Class_Diagram_Final.md) ([PNG](./docs/UML_Class_Diagram/UML_Class_Diagram_Final.png)) |
 | System Data Model in UML | [System_Data_Model.md](./docs/UML_Data_Model/System_Data_Model.md), implemented by [db/schema.sql](./db/schema.sql) |
-| Sequence diagram for the sample export | [11_Calendar_Export_System_Diagram.md](./docs/System_Sequence_diagram/11_Calendar_Export_System_Diagram.md) |
+| System sequence diagrams | [1_Book_Appointment_SSD_Final.md](./docs/System_Sequence_diagram/1_Book_Appointment_SSD_Final.md), [2_Conduct_Consultation_SSD_Final.md](./docs/System_Sequence_diagram/2_Conduct_Consultation_SSD_Final.md), [3_Create_Referral_SSD_Final.md](./docs/System_Sequence_diagram/3_Create_Referral_SSD_Final.md), and SSDs 4 to 13 in the [same folder](./docs/System_Sequence_diagram/) (one version each). [11_Calendar_Export_System_Diagram.md](./docs/System_Sequence_diagram/11_Calendar_Export_System_Diagram.md) is the sequence diagram for the sample export. |
+| Operation contracts | [Contracts_System_Operations_Final.md](./docs/System_operations_contracts/Contracts_System_Operations_Final.md) |
+| Interaction diagrams | [Booking_Appointment_Interaction_Diagram.md](./docs/UML_Interactions_diagram/Booking_Appointment_Interaction_Diagram.md) (one version), [Conduct_Consultation_Interaction_Diagram_Final.md](./docs/UML_Interactions_diagram/Conduct_Consultation_Interaction_Diagram_Final.md), [Create_Referral_Interaction_Diagram_Final.md](./docs/UML_Interactions_diagram/Create_Referral_Interaction_Diagram_Final.md) |
 | OCL constraints | [OCL_expression.md](./docs/OCL_expression/OCL_expression.md) |
+| State machines modelling the system behaviour | [State_Machines.md](./docs/State_Machine/State_Machines.md): the appointment lifecycle and the console session, checked against the code by `-States` |
 | Final project code with README | [src/soen342](./src/soen342/), this file |
-| SSDs, operation contracts and interaction diagrams kept up to date | Iteration III versions end in `_III`: [SSDs](./docs/System_Sequence_diagram/), [contracts](./docs/System_operations_contracts/Contracts_System_Operations_III.md), [interaction diagrams](./docs/UML_Interactions_diagram/). The new [export SSD](./docs/System_Sequence_diagram/12_Export_Appointments_SSD.md) and [waitlist priority SSD](./docs/System_Sequence_diagram/13_Update_Waitlist_Priority_SSD.md) were added. Iteration II files are unchanged. |
 
 ### How the requirements are met
 
@@ -74,7 +80,8 @@ Each command compiles the code and runs one check against a temporary database, 
 | `.\run-poc.ps1 -Export` | `./run.sh --export` | Selection, start date, cancelled exclusion, confidentiality, and a valid `.ics` file parsed by iCal4j. |
 | `.\run-poc.ps1 -Consultation` | `./run.sh --consultation` | Arrival, consultation, additional notes and `Completed` status, and that no payment or prescription code exists. |
 | `.\run-poc.ps1 -Verify` | `./run.sh --verify` | Requirement-by-requirement check of the Iteration III guideline (persistency, OCL rules, iCal export, out-of-scope systems, deliverables) with a traceability table. |
-| `.\run-poc.ps1 -All` | `./run.sh --all` | Runs the demo and all five checks above, each in its own process, then prints one PASS/FAIL line per program and an overall result. |
+| `.\run-poc.ps1 -States` | `./run.sh --states` | Every state, transition and rejected event of the [state machines](./docs/State_Machine/State_Machines.md), on the real services and the real console. |
+| `.\run-poc.ps1 -All` | `./run.sh --all` | Runs the demo and all six checks above, each in its own process, then prints one PASS/FAIL line per program and an overall result. |
 
 ### Try it by hand
 
@@ -100,7 +107,7 @@ Phase II extends the appointment-tracking design with waitlists and resource req
 | [UML domain model](./docs/UML_Domain_Model/UML_Domain_model.md#iteration-ii-domain-model) | Iteration II adds waitlist entries, appointment offers, and the distinction between resources required by a medical service and resources allocated to an appointment. |
 | [System sequence diagrams](./docs/System_Sequence_diagram/) | All ten SSDs now have editable Mermaid Markdown. The booking SSD uses `scheduleId` and `serviceId`. The consultation SSD shows a confirmed follow-up appointment, and its outdated PNG was removed. |
 | [UML interaction diagrams](./docs/UML_Interactions_diagram/) | Design-level interactions cover Book Appointment, Conduct Consultation, and Create Referral. The booking interaction and [operation contract](./docs/System_operations_contracts/Contracts_System_Operations.md#1-book-appointment) use the identified patient and the full interval of the selected schedule. |
-| [UML class diagram (Iteration III)](./docs/UML_Class_Diagram/UML_Class_Diagram_III.md) | Domain classes, presentation and service classes, the persistence layer, and the iCalendar Gateway in one view. The Iteration II version is kept in [UML_Class_Diagram_II.md](./docs/UML_Class_Diagram/UML_Class_Diagram_II.md). |
+| [UML class diagram (final)](./docs/UML_Class_Diagram/UML_Class_Diagram_Final.md) | Domain classes, presentation and service classes, the persistence layer, and the iCalendar Gateway in one view. The Iteration II version is kept in [UML_Class_Diagram_II.md](./docs/UML_Class_Diagram/UML_Class_Diagram_II.md). |
 | [System data model](./docs/UML_Data_Model/System_Data_Model.md) | SQLite tables, keys, and constraints for the persistent domain classes of the Iteration III class diagram. |
 | [Java PoC](./src/soen342/) and [sample data](./data/) | The console runs the five required operations in one in-memory workflow. It imports availability, creates recurring intervals, searches for free schedules, books a selected interval, and exports availability to CSV. Separate CSVs supply clinics, patients, and services. |
 
@@ -108,7 +115,7 @@ The use-case model includes staff changes to waitlist priority. Its SSD was adde
 
 ## Run the Iteration II PoC
 
-This section describes the Iteration II walkthrough. For running the final system, including macOS and Linux, see [Iteration III: Run](#run).
+This section describes the Iteration II walkthrough. For running the final system, including macOS and Linux, see [Final Version: Run](#run).
 
 Run [the launcher](./run-poc.ps1) in PowerShell from the repository root with JDK 17 or newer on `PATH`. It compiles the Java sources and opens the console menu.
 
@@ -176,7 +183,7 @@ The Phase II additions in `src/` and `data/` run the PoC. The documents in `docs
 │   │   └── Contracts_System_Operations.md           # Preconditions and results of system operations
 │   ├── UML_Class_Diagram/
 │   │   ├── UML_Class_Diagram_II.md                   # Iteration II class diagram
-│   │   └── UML_Class_Diagram_III.md                  # Iteration III class diagram
+│   │   └── UML_Class_Diagram_Final.md                  # Final class diagram
 │   ├── UML_Data_Model/
 │   │   └── System_Data_Model.md                     # SQLite tables, keys, and relationships
 │   ├── UML_Domain_Model/

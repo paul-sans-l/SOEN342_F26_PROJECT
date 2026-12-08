@@ -9,7 +9,7 @@ This version extends the [Iteration II version](./Create_Referral_Interaction_Di
 - `referralType` added to `createReferral` and to `create`, and stored on `Referral`. Required by the Iteration III guidelines (iCal Integration): "An administrative staff may select either a professional, a patient, or a type of referral and export the matching appointments."
 - The association between the referral and the referring professional is stated explicitly (`HCP` parameter of `create`). Required by the Iteration III guidelines (Formal Specifications): "Every referral must identify a referring professional."
 
-This design-level sequence diagram realizes the **Create Referral** system operations defined by the [Create Referral SSD](../System_Sequence_diagram/3_Create_Referral_SSD_III.md) and the [operation contracts](../System_operations_contracts/Contracts_System_Operations_III.md). `ReferralInterface` is the boundary object and `ReferralController` coordinates the interaction. All remaining participants are concepts from the UML domain model (v2.0.0).
+This design-level sequence diagram realizes the **Create Referral** system operations defined by the [Create Referral SSD](../System_Sequence_diagram/3_Create_Referral_SSD_Final.md) and the [operation contracts](../System_operations_contracts/Contracts_System_Operations_Final.md). `ReferralInterface` is the boundary object and `ReferralController` coordinates the interaction. All remaining participants are concepts from the UML domain model (v2.0.0).
 
 ```mermaid
 sequenceDiagram

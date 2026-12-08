@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # macOS/Linux launcher: same behaviour as run-poc.ps1.
-# Usage: ./run.sh [availability.csv] | --demo | --check | --rules | --export | --consultation | --verify | --all
+# Usage: ./run.sh [availability.csv] | --demo | --check | --rules | --export | --consultation | --verify | --states | --all
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -31,10 +31,12 @@ case "${1:-}" in
     --export)       entry=soen342.ExportCheck;        extra=(tests/soen342/ExportCheck.java) ;;
     --consultation) entry=soen342.ConsultationCheck;  extra=(tests/soen342/ConsultationCheck.java) ;;
     --verify)       entry=soen342.IterationIIIVerification; extra=(tests/soen342/IterationIIIVerification.java) ;;
+    --states)       entry=soen342.StateMachineCheck;  extra=(tests/soen342/StateMachineCheck.java) ;;
     --all)          entry=ALL
                     extra=(tests/soen342/PocDemo.java tests/soen342/PersistenceCheck.java
                            tests/soen342/BusinessRulesCheck.java tests/soen342/ExportCheck.java
-                           tests/soen342/ConsultationCheck.java tests/soen342/IterationIIIVerification.java) ;;
+                           tests/soen342/ConsultationCheck.java tests/soen342/IterationIIIVerification.java
+                           tests/soen342/StateMachineCheck.java) ;;
     "")             ;;
     -*)             echo "Unknown option: $1" >&2; exit 2 ;;
     *)              args=("$1") ;;
@@ -57,7 +59,7 @@ if [ "$entry" = ALL ]; then
     # Each program runs in its own java process; keep going after a failure and report at the end.
     overall=0
     summary=()
-    for program in PocDemo PersistenceCheck BusinessRulesCheck ExportCheck ConsultationCheck IterationIIIVerification; do
+    for program in PocDemo PersistenceCheck BusinessRulesCheck ExportCheck ConsultationCheck IterationIIIVerification StateMachineCheck; do
         echo "=================== $program ==================="
         if java ${native[@]+"${native[@]}"} -cp "$classes$classpath" "soen342.$program"; then
             summary+=("PASS  $program")
