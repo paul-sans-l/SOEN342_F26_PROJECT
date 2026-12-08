@@ -1,6 +1,6 @@
 # System Data Model
 
-This is the relational (SQLite) model of the persistent domain classes in the [Iteration III class diagram](../UML_Class_Diagram/UML_Class_Diagram_III.md). Each persistent class maps to one table. `ResourceRequirement` comes from the [Iteration II domain model](../UML_Domain_Model/UML_Domain_model.md) and refines the many-to-many association between `MedicalService` and `Resource`.
+This is the relational (SQLite) model of the persistent domain classes in the [Iteration III class diagram](../UML_Class_Diagram/UML_Class_Diagram_Final.md). Each persistent class maps to one table. `ResourceRequirement` comes from the [Iteration II domain model](../UML_Domain_Model/UML_Domain_model.md) and refines the many-to-many association between `MedicalService` and `Resource`.
 
 The model uses three Object-Relational Structural Patterns. Identity Field gives every table a surrogate integer primary key. Foreign Key Mapping represents one-to-many and one-to-one associations with a foreign key column. Association Table Mapping represents many-to-many associations with a table of two foreign keys.
 

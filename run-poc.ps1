@@ -21,6 +21,9 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Verify')]
     [switch]$Verify,
 
+    [Parameter(Mandatory, ParameterSetName = 'States')]
+    [switch]$States,
+
     [Parameter(Mandatory, ParameterSetName = 'All')]
     [switch]$All
 )
@@ -66,8 +69,12 @@ if ($Verify) {
     $sources += Join-Path $PSScriptRoot 'tests/soen342/IterationIIIVerification.java'
     $entryPoint = 'soen342.IterationIIIVerification'
 }
+if ($States) {
+    $sources += Join-Path $PSScriptRoot 'tests/soen342/StateMachineCheck.java'
+    $entryPoint = 'soen342.StateMachineCheck'
+}
 $allPrograms = @('PocDemo', 'PersistenceCheck', 'BusinessRulesCheck', 'ExportCheck', 'ConsultationCheck',
-    'IterationIIIVerification')
+    'IterationIIIVerification', 'StateMachineCheck')
 if ($All) {
     foreach ($program in $allPrograms) {
         $sources += Join-Path $PSScriptRoot "tests/soen342/$program.java"
