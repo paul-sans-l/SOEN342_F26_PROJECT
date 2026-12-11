@@ -155,9 +155,13 @@ The demo uses November 1, 2026, in Toronto as a fixed test date. A `T` in timest
 
 ### Use the interactive menu
 
-An interactive run starts empty and uses today's date. On the first import, accept the sample supporting CSVs or type `custom` to select your own clinic, patient, and service files. Later imports reuse those records. Use option 4 to create future intervals when the handout's dates are in the past. Weekly recurrence accepts selected weekdays. Monthly recurrence uses a day of the month and skips months without that day.
+Interactive runs start empty and use today's date. On the first import, accept the sample CSVs or enter `custom` to select your own clinic, patient, and service files. Later imports reuse existing records.
 
-Use option 7 with a new path to save a copy, or enter the path of your working CSV to replace it. The export includes a `Location ID` column for reimport with the matching clinic CSV. The demo service has no additional resource requirements. Services that require resources return the unavailable-resource outcome while reservation design is deferred.
+Use option 4 to create future intervals if the handout's dates have passed. Weekly recurrence supports selected weekdays; monthly recurrence uses a day of the month and skips months without it.
+
+Use option 7 to export to a new path or overwrite your working CSV. Exports include a `Location ID` column for reimport with the matching clinic CSV.
+
+The demo service requires no additional resources. Services requiring resources return an unavailable-resource outcome because resource reservation is deferred.
 
 ## Repository tree (Iteration II)
 
