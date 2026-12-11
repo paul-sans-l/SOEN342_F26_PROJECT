@@ -11,7 +11,7 @@ This is the final version of the Appointment Tracking System. It is fully functi
 
 ### Deliverables (final versions)
 
-**Naming rule:** when an artifact went through several versions, its final version ends in `_Final`. The other files of that artifact (no suffix, `_I`, `_II`) are earlier versions, kept so the progress across iterations can be followed. A file without `_Final` is final when it is the only version of its artifact. Every link in this table points to a final version.
+Files ending in _Final are the selected final versions. Files without a suffix are final when only one version exists; earlier versions are retained to show project progression.
 
 | Deliverable | Final version |
 | --- | --- |
@@ -38,14 +38,13 @@ This is the final version of the Appointment Tracking System. It is fully functi
 
 ### Requirements
 
-- JDK 17 or newer, with `java` and `javac` on `PATH`. Check with `javac -version`.
-  - macOS: `/usr/bin/java` is only a placeholder that prints "Unable to locate a Java Runtime" until a JDK is installed. With Homebrew, run `brew install openjdk`, then add it to `PATH` (once, in `~/.zshrc`):
-    ```bash
-    echo 'export PATH="/opt/homebrew/opt/openjdk/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
-    ```
-  - Windows: install a JDK (for example Eclipse Temurin) and make sure `javac` is on `PATH`.
-  - `run.sh` also finds a JDK that is installed but not on `PATH` (from `JAVA_HOME`, Homebrew, or `/usr/libexec/java_home`).
-- The jars in [lib/](./lib/), already in the repository: `sqlite-jdbc` (SQLite driver), and `ical4j` with its dependencies `slf4j-api`, `commons-codec`, `commons-lang3` and `threeten-extra`. The launchers add every jar in `lib/` to the classpath.
+- **JDK 17 or newer**, with `java` and `javac` available on `PATH`. Verify with `javac -version`.
+- All dependencies are bundled in [lib/](https://github.com/paul-sans-l/SOEN342_F26_PROJECT/tree/main/lib):
+  - `sqlite-jdbc`: SQLite driver.
+  - `ical4j`: iCalendar generation.
+  - `slf4j-api`, `commons-codec`, `commons-lang3`, `threeten-extra`: supporting libraries.
+
+Both launchers automatically include all JARs in `lib/` in the classpath. The macOS/Linux launcher also detects installed JDKs through `JAVA_HOME`, Homebrew or `/usr/libexec/java_home`.
 
 ### Run
 
@@ -70,18 +69,18 @@ The database is created at `data/clinic.db` on first use. On later runs the cons
 
 ### Automated checks
 
-Each command compiles the code and runs one check against a temporary database, so `data/clinic.db` is not touched. Every check prints `PASS`/`FAIL` lines, ends with `ALL CHECKS PASSED` (the demo prints one `PASS` line), and exits with an error if a check fails.
+Each command compiles the application and runs its checks against a temporary database, leaving `data/clinic.db` untouched. Checks report `PASS`/`FAIL` and exit with an error on failure.
 
-| Windows (PowerShell) | macOS / Linux | What it verifies |
-| --- | --- | --- |
-| `.\run-poc.ps1 -Demo` | `./run.sh --demo` | The Iteration II walkthrough, now running on SQLite. |
-| `.\run-poc.ps1 -Check` | `./run.sh --check` | Data is stored and read back in a new session. |
-| `.\run-poc.ps1 -Rules` | `./run.sh --rules` | The six OCL business rules and the referral rules. |
-| `.\run-poc.ps1 -Export` | `./run.sh --export` | Selection, start date, cancelled exclusion, confidentiality, and a valid `.ics` file parsed by iCal4j. |
-| `.\run-poc.ps1 -Consultation` | `./run.sh --consultation` | Arrival, consultation, additional notes and `Completed` status, and that no payment or prescription code exists. |
-| `.\run-poc.ps1 -Verify` | `./run.sh --verify` | Requirement-by-requirement check of the Iteration III guideline (persistency, OCL rules, iCal export, out-of-scope systems, deliverables) with a traceability table. |
-| `.\run-poc.ps1 -States` | `./run.sh --states` | Every state, transition and rejected event of the [state machines](./docs/State_Machine/State_Machines.md), on the real services and the real console. |
-| `.\run-poc.ps1 -All` | `./run.sh --all` | Runs the demo and all six checks above, each in its own process, then prints one PASS/FAIL line per program and an overall result. |
+| Windows (PowerShell) | macOS / Linux | Verification |
+|---|---|---|
+| `.\run-poc.ps1 -Demo` | `./run.sh --demo` | Iteration II walkthrough using SQLite. |
+| `.\run-poc.ps1 -Check` | `./run.sh --check` | Persistence across sessions. |
+| `.\run-poc.ps1 -Rules` | `./run.sh --rules` | OCL business and referral rules. |
+| `.\run-poc.ps1 -Export` | `./run.sh --export` | iCalendar filtering, confidentiality and file validity. |
+| `.\run-poc.ps1 -Consultation` | `./run.sh --consultation` | Arrival, consultation, notes and completion workflow. |
+| `.\run-poc.ps1 -Verify` | `./run.sh --verify` | Iteration III requirements and deliverable traceability. |
+| `.\run-poc.ps1 -States` | `./run.sh --states` | State-machine transitions and rejected events. |
+| `.\run-poc.ps1 -All` | `./run.sh --all` | Runs the demo and all checks, reporting individual and overall results. |
 
 ### Try it by hand
 
@@ -139,20 +138,20 @@ The demo starts with empty in-memory data, imports fictional patients and profes
 
 ### What the demo output means
 
-Options **1, 4, 5, 6, and 7** cover the five PoC requirements. Options **2 and 3** let staff inspect the data and check what happened after booking.
+The automated walkthrough demonstrates the five required PoC operations through the following sequence:
 
-| What you see | What happened |
-| --- | --- |
-| **Choice 1 — Import availability** | The demo loads **1 clinic, 8 patients, and 1 medical service**, then imports **10 schedule intervals** for **7 healthcare professionals** at Demo Clinic. The availability CSV supplies the professionals and their specialties. |
-| **Choice 2 — View clinic locations** | `1 \| Demo Clinic \| 1 Demo Avenue` shows the clinic's ID, name, and address. The demo uses clinic ID `1` when creating availability. |
-| **Choice 3 — View patients and their appointments** | The list shows eight patients, from `Patient 1 \| Emily Walker` to `Patient 8 \| Emma Wilson`. Each shows `No appointments reserved`. |
-| **Choice 4 — Make availability** | The demo selects **Grace Miller** at Demo Clinic and asks for Mondays from **09:00 to 12:00** between November 9 and 16. Both Mondays match, so the system creates **schedule `11` on November 9** and **schedule `12` on November 16**. |
-| **Choice 5 — Search availability** | The demo searches **Family Medicine** from November 2 through 16. It finds four free intervals for Grace Miller, with `1` and `2` from the imported CSV and `11` and `12` from the recurring availability. The `T` in `2026-11-09T09:00` separates the date from the time. |
-| **Choice 6 — Book an appointment** | The app identifies **Emily Walker** as patient `1` and books schedule `11` for service `1`, **General Consultation**. `Confirmed \| appointment 1` means the entire **09:00–12:00** interval is reserved. Schedule `11` identifies the time slot. Appointment `1` identifies the booking. |
-| **Choice 3 again — Check the reservation** | Emily's confirmed General Consultation appears under her name for **November 9, 09:00 to 12:00, at Demo Clinic with Grace Miller**. The other seven patients still have no reservations. |
-| **Choice 7 — Export availability** | The app writes **12 schedule rows** to a temporary CSV, including the 10 imported rows and the 2 it created. The path appears on the `Demo export` line at the end. The export includes all stored schedule intervals. Appointment status stays in memory for the current run. |
-| **Choice 5 again — Check the booked slot** | The demo searches for Grace Miller on **November 9 only**. `No availability found` is expected because her only interval on that date is booked. |
-| **Choice 0 — Exit** | `PASS` means all seven choices produced the expected results, the appointment appeared under the right patient, the booked slot disappeared from search, and the export contained the expected rows. |
+| Step | Expected output and behavior |
+|---|---|
+| **1. Import availability** | Loads 1 clinic, 8 fictional patients, 1 medical service and 10 schedule intervals for 7 healthcare professionals from the demo CSVs. |
+| **2. View clinic and patients** | Displays Demo Clinic (`1 Demo Avenue`) and the eight patients, initially with no appointments. Clinic ID `1` is used for availability creation. |
+| **3. Make availability** | Creates recurring Monday availability for Grace Miller, from 09:00 to 12:00, between November 9 and 16, 2026. The two resulting schedules have IDs `11` and `12`. |
+| **4. Search availability** | Searching Family Medicine from November 2–16 returns four free intervals for Grace Miller: `1`, `2`, `11` and `12`. |
+| **5. Book appointment** | Books schedule `11` for Emily Walker (patient `1`) and General Consultation (service `1`). The appointment is confirmed for November 9, 09:00–12:00. |
+| **6. Verify booking** | Emily's appointment appears under her patient record. The other seven patients remain unbooked. Searching Grace Miller's availability on November 9 returns `No availability found`, as the only interval that day is booked. |
+| **7. Export availability** | Exports 12 schedule rows (10 imported and 2 created) to a temporary CSV. The output path is printed in the demo results. |
+| **8. Exit** | `PASS` confirms the expected booking, availability changes and CSV export results. |
+
+The demo uses November 1, 2026, in Toronto as a fixed test date. A `T` in timestamps such as `2026-11-09T09:00` separates the date from the time. The appointment reserves the entire selected interval, and its status remains in memory for the current PoC run.
 
 ### Use the interactive menu
 
